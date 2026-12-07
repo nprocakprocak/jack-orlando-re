@@ -25,6 +25,7 @@ import {
 } from "jack-orlando-re/mainmenu";
 import { bindPause, browserStorage, readPauseOnBlur, type PauseBinding } from "jack-orlando-re/pause";
 import {
+  detectDemo,
   detectLanguage,
   drawOverlays,
   guiTexts,
@@ -164,6 +165,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let preparedGame: PlayGame | null = null;
   let openLoadPending = false;
   let languageReady: Promise<LanguageCode> | null = null;
+  let demoReady: Promise<boolean> | null = null;
+  let demoCached = false;
   const startStore = new StartStore();
   const configStore = new ConfigStore();
   const filmClick = new ClickSkip();
@@ -216,6 +219,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   }
 
   function easyMode(): boolean {
+    if (demoCached) return true;
     return options.easy ?? startStore.loadModes().easy;
   }
 
@@ -226,6 +230,16 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   function ensureLanguage(): Promise<LanguageCode> {
     if (!languageReady) languageReady = detectLanguage(files);
     return languageReady;
+  }
+
+  function ensureDemo(): Promise<boolean> {
+    if (!demoReady) {
+      demoReady = detectDemo(files).then((d) => {
+        demoCached = d;
+        return d;
+      });
+    }
+    return demoReady;
   }
 
   function makeSave(): SaveManager {
@@ -434,10 +448,11 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
 
   async function buildGame(scene: string, gen: number): Promise<PlayGame> {
     const sound = backend;
-    const lang = await ensureLanguage();
+    const [lang, demo] = await Promise.all([ensureLanguage(), ensureDemo()]);
     return PlayGame.create(files, {
       start: scene,
       language: lang,
+      demo,
       talkTicks: options.talkTicks,
       vars: { ...(options.vars ?? {}) },
       dialogs: options.dialogs !== false,
@@ -859,14 +874,17 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       setInfo(`start screen: ${e instanceof Error ? e.message : String(e)}`);
       throw e;
     }
-    const lang = await ensureLanguage();
+    const [lang, demo] = await Promise.all([ensureLanguage(), ensureDemo()]);
     if (stopped) return;
+    const modes = startStore.loadModes();
+    if (demo) modes.easy = true;
     startScreen = new StartScreen({
       assets: startAssets.menu,
       texts: guiTexts(lang),
       startTexts: startTexts(lang),
       background: startAssets.background,
-      state: { modes: startStore.loadModes(), pauseOnBlur: startStore.loadPauseOnBlur() },
+      state: { modes, pauseOnBlur: startStore.loadPauseOnBlur() },
+      locked: demo ? ["easy"] : undefined,
     });
     GuiWindow.tipShift = { dx: 0, dy: 0 };
     canvas.style.cursor = "default";

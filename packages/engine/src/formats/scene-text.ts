@@ -358,4 +358,4 @@ export function parseAci(plain: Uint8Array, objectNames: string[]): { anims: Obj
   return { anims, shadows };
 }
 
-export { parseMcc, type JackStart, type Macros } from "./scene-mcc";
+export { macroHasGoto, parseMcc, type JackStart, type Macros } from "./scene-mcc";

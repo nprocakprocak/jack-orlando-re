@@ -49,6 +49,7 @@ export {
   parseAce,
   parseAci,
   parseCcg,
+  macroHasGoto,
   parseMcc,
   parsePcs,
 } from "./scene-text";

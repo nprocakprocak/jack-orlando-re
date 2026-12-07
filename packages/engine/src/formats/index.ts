@@ -103,6 +103,7 @@ export {
   parsePcs,
   parseAci,
   psdName,
+  macroHasGoto,
   parseMcc,
   sceneNameOf,
   parseScene,

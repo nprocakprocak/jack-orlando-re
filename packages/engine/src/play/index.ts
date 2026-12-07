@@ -4,6 +4,7 @@ export * from "./game";
 export * from "./overlay";
 export type { LanguageCode } from "./language";
 export { detectLanguage, detectPolishLanguage, isPolishDcn } from "./language";
+export { DEMO_LINK_MACRO, DEMO_LINK_SCENE, DEMO_SCENE, detectDemo } from "./demo";
 export {
   autosaveBase,
   guiTexts,

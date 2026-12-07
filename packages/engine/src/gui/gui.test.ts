@@ -168,6 +168,15 @@ describe("GuiWindow", () => {
     expect(w.render().pixels).toEqual(pressed);
   });
 
+  it("an inert button neither sinks nor fires", () => {
+    const w = win();
+    w.addButton("A", "A", 10, 10, 100, 30, true, true, true);
+    const raised = w.render().pixels.slice();
+    expect(w.pointerDown(w.x + 20, w.y + 20)).toEqual([]);
+    expect(w.render().pixels).toEqual(raised);
+    expect(w.pointerUp(w.x + 20, w.y + 20)).toEqual([]);
+  });
+
   it("toggle flips on press and reports on release or when the mouse leaves", () => {
     const w = win();
     w.addToggle("T", 10, 10, 1, "Nie", "Tak");

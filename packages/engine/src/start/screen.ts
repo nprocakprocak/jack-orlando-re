@@ -31,6 +31,8 @@ export interface StartTexts {
   coat: string;
   bar: string;
   easy: string;
+  /** appended to `easy` when the Demo Episode locks the row */
+  easyDemo: string;
   saves: string;
   saveFiles: string;
   saveSlots: string;
@@ -47,6 +49,7 @@ export const START_TEXTS_PL: StartTexts = {
   coat: "Płaszcz",
   bar: "Górna belka",
   easy: "Wersja łatwa",
+  easyDemo: "(wykryto demo)",
   saves: "Zapis gry",
   saveFiles: "Pliki na dysku",
   saveSlots: "Sloty w grze",
@@ -63,6 +66,7 @@ export const START_TEXTS_EN: StartTexts = {
   coat: "Coat",
   bar: "Top bar",
   easy: "Easy version",
+  easyDemo: "(demo detected)",
   saves: "Save game",
   saveFiles: "Files on disk",
   saveSlots: "In-game slots",
@@ -79,6 +83,7 @@ export const START_TEXTS_DE: StartTexts = {
   coat: "Mantel",
   bar: "Obere Leiste",
   easy: "Leichte Version",
+  easyDemo: "(Demo erkannt)",
   saves: "Spielstand",
   saveFiles: "Dateien auf der Festplatte",
   saveSlots: "Speicherplätze im Spiel",
@@ -123,6 +128,11 @@ export interface StartScreenOptions {
   state: StartState;
   /** default: MODE_PENDING */
   pending?: { readonly [K in ModeKey]: string | null };
+  /**
+   * Mode keys that keep the value already in `state` and ignore clicks
+   * (Demo Episode forces easy / LIGHTVER).
+   */
+  locked?: readonly ModeKey[];
 }
 
 export class StartScreen {
@@ -132,11 +142,13 @@ export class StartScreen {
   private window!: GuiWindow;
   private readonly st: StartTexts;
   private readonly pending: { readonly [K in ModeKey]: string | null };
+  private readonly locked: ReadonlySet<ModeKey>;
 
   constructor(private readonly o: StartScreenOptions) {
     this.state = { ...o.state, modes: { ...o.state.modes } };
     this.st = o.startTexts ?? START_TEXTS_PL;
     this.pending = o.pending ?? MODE_PENDING;
+    this.locked = new Set(o.locked ?? []);
     this.dimmed = this.dimBackground();
     this.build();
   }
@@ -154,7 +166,12 @@ export class StartScreen {
         value: s.modes.inventory === "coat" ? st.coat : st.bar,
         pending: this.pending.inventory,
       },
-      { key: "easy", label: st.easy, value: yesNo(s.modes.easy), pending: this.pending.easy },
+      {
+        key: "easy",
+        label: this.locked.has("easy") ? `${st.easy} ${st.easyDemo}` : st.easy,
+        value: yesNo(s.modes.easy),
+        pending: this.pending.easy,
+      },
       {
         key: "saves",
         label: st.saves,
@@ -184,8 +201,9 @@ export class StartScreen {
     w.addButton("Start", this.st.start, centerOffset(WINDOW_W, START_W) - 1, START_Y, START_W, START_H);
     this.rows().forEach((r, i) => {
       const y = ROW_Y0 + i * ROW_DY;
+      const inert = r.key !== "pauseOnBlur" && this.locked.has(r.key);
       w.addLabel(r.label, false, LABEL_X, y + 6, COLOR_BLUE, COLOR_WHITE);
-      w.addButton(r.key, r.value, VALUE_X, y, VALUE_W, VALUE_H);
+      w.addButton(r.key, r.value, VALUE_X, y, VALUE_W, VALUE_H, true, true, inert);
     });
     w.addLabel(this.st.fullscreenHint, true, 0, HINT_Y, COLOR_BLUE, COLOR_WHITE, false);
     if (this.rows().some((r) => r.pending))
@@ -193,10 +211,11 @@ export class StartScreen {
     this.window = w;
   }
 
-  /** Applies a click on a row; a pending row does nothing. */
+  /** Applies a click on a row; a pending or locked row does nothing. */
   press(key: RowKey): StartAction[] {
     const row = this.rows().find((r) => r.key === key);
     if (!row || row.pending) return [];
+    if (key !== "pauseOnBlur" && this.locked.has(key)) return [];
     const s = this.state;
     if (key === "pauseOnBlur") s.pauseOnBlur = !s.pauseOnBlur;
     else s.modes = cycleMode(s.modes, key, this.pending);

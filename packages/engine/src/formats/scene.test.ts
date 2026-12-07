@@ -11,6 +11,7 @@ import {
   parseAci,
   parseCcg,
   parseIcs,
+  macroHasGoto,
   parseMcc,
   parsePcs,
   parseScene,
@@ -395,6 +396,9 @@ describe("ACE, PCS, ICS, ACI, SSD, MCC on synthetic data", () => {
       { section: "PRE", last: 4, x: 5, y: 6 },
       { section: "INIT", last: 6, x: 9, y: 10 },
     ]);
+    expect(macroHasGoto(lines("[A]", "GoToScene SC008B"), "A", "SC008B")).toBe(true);
+    expect(macroHasGoto(lines("[A]", "GoToScene sc008b.cfg"), "A", "SC008B")).toBe(true);
+    expect(macroHasGoto(lines("[A]", "GoToScene SC008B", "[B]", "GoToScene SC000D"), "B", "SC008B")).toBe(false);
   });
 });
 

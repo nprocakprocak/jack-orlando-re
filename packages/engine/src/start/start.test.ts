@@ -296,6 +296,31 @@ describe("StartScreen", () => {
     expect(s.rows().map((r) => r.value)).toEqual(["Górna belka", "Tak", "Sloty w grze", "Tak"]);
   });
 
+  it("a locked easy row shows the demo note, stays on Yes, and does not sink", () => {
+    const s = new StartScreen({
+      assets: fakeAssets(),
+      texts: TEXTS_PL,
+      background: flat(640, 480, 0x7bef),
+      state: { modes: { ...defaultModes(), easy: true }, pauseOnBlur: true },
+      pending: NONE,
+      locked: ["easy"],
+    });
+    expect(s.rows()[1]).toMatchObject({
+      key: "easy",
+      label: `Wersja łatwa ${START_TEXTS_PL.easyDemo}`,
+      value: "Tak",
+      pending: null,
+    });
+    const raised = s.render().pixels.slice();
+    const sx = s.win.x + VALUE_X + (VALUE_W >> 1);
+    const sy = s.win.y + ROW_Y0 + ROW_DY + (VALUE_H >> 1);
+    expect(s.pointerDown(sx, sy)).toEqual([]);
+    expect(s.render().pixels).toEqual(raised);
+    expect(s.pointerUp(sx, sy)).toEqual([]);
+    expect(s.state.modes.easy).toBe(true);
+    expect(clickRow(s, 0)[0]).toMatchObject({ key: "inventory" });
+  });
+
   it("pending rows are darkened, ready rows are not", () => {
     const pending = screen(PENDING_BAR).render();
     const ready = screen({ inventory: null, easy: null, saves: null }).render();

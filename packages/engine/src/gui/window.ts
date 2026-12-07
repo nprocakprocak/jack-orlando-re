@@ -63,6 +63,8 @@ interface Control {
   /** slider: maximum value and current thumb x */
   max: number;
   thumbX: number;
+  /** true: hit-tested but never sinks or fires (locked start-screen rows) */
+  inert: boolean;
 }
 
 /** Gui_AddSlider: thumb x for a value (integer division). */
@@ -155,6 +157,7 @@ export class GuiWindow {
     h: number,
     centered = true,
     big = true,
+    inert = false,
   ): void {
     this.controls.push({
       type: "button",
@@ -169,6 +172,7 @@ export class GuiWindow {
       value: 0,
       max: 0,
       thumbX: 0,
+      inert,
     });
   }
 
@@ -187,6 +191,7 @@ export class GuiWindow {
       value: value ? 1 : 0,
       max: 0,
       thumbX: 0,
+      inert: false,
     });
   }
 
@@ -206,6 +211,7 @@ export class GuiWindow {
       value,
       max,
       thumbX: sliderThumbX(x, value, max),
+      inert: false,
     });
   }
 
@@ -251,6 +257,7 @@ export class GuiWindow {
     const i = this.hit(sx, sy);
     if (i < 0) return [];
     const c = this.controls[i];
+    if (c.inert) return [];
     if (c.type === "slider") {
       // a press on the thumb keeps the grab point; a press elsewhere on the track centres the thumb under the mouse
       const mx = sx - this.x;

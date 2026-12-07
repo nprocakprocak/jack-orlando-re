@@ -77,6 +77,11 @@ export interface PlayOptions {
   persistSettings?: (config: GameConfig) => void;
   /** Easy version (`g_easyVersion`): `GUN = 1` at the start and in a new game, `LIGHTVER = 1` at every scene start */
   easy?: boolean;
+  /**
+   * Demo Episode assets. Absent = detected from SC008B plus the SC006 show-car GoToScene.
+   * When true, easy mode is forced (LIGHTVER).
+   */
+  demo?: boolean;
   /** The F4 menu. Fonts come from `Resource.pak`. Default on together with `dialogs`. */
   menu?: boolean;
   /** `Inventory_Clear`: a new game and the return after an exit film empty the coat (hangs the inventory here) */

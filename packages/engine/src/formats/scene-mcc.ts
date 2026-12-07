@@ -54,3 +54,25 @@ export function parseMcc(plain: Uint8Array): Macros {
   }
   return { sections, gotos, jackStarts };
 }
+
+/** True when the named macro section contains GoToScene `target` (extension stripped). */
+export function macroHasGoto(plain: Uint8Array, macro: string, target: string): boolean {
+  const wantSection = cUpper(macro);
+  const wantTarget = cUpper(target).split(".")[0];
+  const text = new Tokens(plain).text.replace(/\/[^/]*\//g, " ");
+  let section: string | null = null;
+  for (const raw of text.split("\r\n")) {
+    // NUL through space separates words.
+    // eslint-disable-next-line no-control-regex -- the separators are those bytes
+    const words = raw.split(/[\x00-\x20]+/).filter((w) => w);
+    if (!words.length) continue;
+    const w0 = cUpper(words[0]);
+    if (w0.startsWith("[")) {
+      section = cUpper(bracketName(words[0]));
+      continue;
+    }
+    if (section !== wantSection) continue;
+    if (w0 === "GOTOSCENE" && words.length > 1 && cUpper(words[1]).split(".")[0] === wantTarget) return true;
+  }
+  return false;
+}

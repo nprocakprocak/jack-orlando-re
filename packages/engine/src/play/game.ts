@@ -45,6 +45,7 @@ import { parseVariables, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { SceneHost } from "./host";
 import { AutoIncClock } from "./host";
+import { detectDemo, withDemoEasy } from "./demo";
 import { applyLanver, detectLanguage, type LanguageCode } from "./language";
 import { autosaveBase, guiTexts, quickSaveBase, refusalsFor } from "./locale";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
@@ -279,10 +280,11 @@ export class PlayGame {
     const language = opts.language ?? (await detectLanguage(files)); // LANVER / UI from SC001 id 10
     applyLanver(variables, language);
     opts.save?.setSaveNames(quickSaveBase(language), autosaveBase(language));
+    const playOpts = withDemoEasy(opts, opts.demo ?? (await detectDemo(files))); // demo → LIGHTVER
     const globalIcs = parseIcs(decrypt(global.read("GLOBAL.ICS")), true);
     const images = new Map<string, Image16>();
     for (const name of [...allCursorFiles(), ...lensMaskFiles()]) if (resource.find(name)) images.set(name, decodeBm(resource.read(name)));
-    const game = new PlayGame(files, resource, global, globalIcs, images, variables, language, opts);
+    const game = new PlayGame(files, resource, global, globalIcs, images, variables, language, playOpts);
     game.audio.speechFallback = global;
     for (const n of bulletImageNames()) if (resource.find(n)) game.bulletImages.set(n, decodeBm(resource.read(n)));
     if (resource.find("RAMKA.BM")) game.frameImage = decodeBm(resource.read("RAMKA.BM"));
