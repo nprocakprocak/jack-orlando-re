@@ -50,6 +50,7 @@ import { parseVariables, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { SceneHost } from "./host";
 import { AutoIncClock } from "./host";
+import { applyLanver, detectPolishLanguage } from "./language";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
 import type { GameState, DialogAssets, RunningFilm, RunningMovie, JackRefusal } from "./game-state";
 
@@ -275,6 +276,8 @@ export class PlayGame {
       b.map((x) => new Pak(x)),
     );
     const variables = parseVariables(resource.read(resource.find("VARIABLE.ALL")!));
+    // Game_Run sets LANVER from g_language; here from SC001 dialogue id 10.
+    applyLanver(variables, await detectPolishLanguage(files));
     const globalIcs = parseIcs(decrypt(global.read("GLOBAL.ICS")), true);
     const images = new Map<string, Image16>();
     for (const name of [...allCursorFiles(), ...lensMaskFiles()]) if (resource.find(name)) images.set(name, decodeBm(resource.read(name)));
