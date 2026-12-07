@@ -1,4 +1,4 @@
-// Page chrome: ZIP drop zone and the dialogs.
+// Page chrome: ZIP drop zone, tool toggles, and the dialogs.
 //
 // The file input stays #zip so zip.ts can keep listening for change.
 // This module only opens that input and forwards a dropped archive.
@@ -6,12 +6,28 @@
 
 export function bindPlayUi(): void {
   bindDropZone();
+  bindToolToggles();
   bindModal("how-to-play-btn", "how-to-play-modal");
   bindModal("shortcuts-btn", "shortcuts-modal");
   // JO_GAME_DIR only exists for the local dev server, not a hosted build.
   if (!import.meta.env.PROD) {
     const howDev = document.getElementById("how-to-play-dev");
     if (howDev) howDev.hidden = false;
+  }
+}
+
+function bindToolToggles(): void {
+  const buttons = [...document.querySelectorAll(".tool-toggle")].filter(
+    (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
+  );
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const wasPressed = button.getAttribute("aria-pressed") === "true";
+      for (const other of buttons) {
+        other.setAttribute("aria-pressed", "false");
+      }
+      if (!wasPressed) button.setAttribute("aria-pressed", "true");
+    });
   }
 }
 
