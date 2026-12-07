@@ -171,7 +171,9 @@ body.start #stage canvas {
   cursor: default;
 }
 
-#stage:fullscreen {
+/* body.has-game #stage sets display:block; match that specificity so flex
+   centering wins while the stage is the fullscreen element. */
+body.has-game #stage:fullscreen {
   background: #000;
   cursor: none;
   display: flex;
@@ -189,7 +191,7 @@ body.start #stage canvas {
   height: 100%;
 }
 
-#stage:fullscreen canvas {
+body.has-game #stage:fullscreen canvas {
   flex: none;
   width: var(--fs-w) !important;
   height: var(--fs-h) !important;
