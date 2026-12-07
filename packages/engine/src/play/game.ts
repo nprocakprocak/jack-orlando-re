@@ -1,11 +1,7 @@
-// The game as the original runs it, without DOM: a scene (ScenePlayer) driven by its macro
-// interpreter, the cursor, clicks on areas / sprites / the floor, and the change of scenes
-// (GOTOSCENE, optionally through the fade of REFRESHSCREEN). The host feeds
-// it time and the mouse and draws what `view()` says.
-// Frame order: the scene is loaded, the area flags
-// are reset, [PRE] runs to its end at once, [INIT] starts, then every frame: cursor and clicks
-//, one command of every active macro, and on every 15 ms logic
-// tick the animations (Game_TimerTick + the step blocks of Game_Run).
+// The game as the original runs it, without DOM: a scene driven by macros, the cursor, clicks,
+// and scene changes. The host feeds time and the mouse and draws what `view()` says.
+// Frame order: load, reset area flags, [PRE] to the end, [INIT], then each frame: cursor/clicks,
+// one command per active macro, and on every 15 ms tick the Game_Run animation steps.
 
 import * as sceneBody from "./game-scene";
 import * as frameBody from "./game-frame";
@@ -20,7 +16,6 @@ import { allCursorFiles, lensMaskFiles, Cursor, CursorEnable } from "../cursor";
 import type { DialogController } from "../dialog";
 import { DIALOG_TABLES, ReleaseGate, type Side } from "../dialog";
 import { decodeBm, type Image16 } from "../formats/bm";
-import { JACK_REFUSALS } from "./refusals";
 import { parseFnt, type Font } from "../formats/fnt";
 import { parseIcs, type Ics } from "../formats/global";
 import { Pak } from "../formats/pak";
@@ -32,7 +27,7 @@ import { AreaState, type HitRect, type ClickOutcome } from "../areas";
 import type { SceneTransition } from "../render";
 import { type Surface16 } from "../render";
 import { createSurface } from "../render/surface";
-import { GuiMenu, loadMenuAssets, TEXTS_PL, type MenuAssets } from "../gui";
+import { GuiMenu, loadMenuAssets, type MenuAssets } from "../gui";
 import type { VerbMenu } from "../bulletmenu";
 import { BulletMenu, highlightImageName, ICONS, bulletImageName } from "../bulletmenu";
 import { CoatScreen, Inventory, loadCoatAssets } from "../inventory";
@@ -50,7 +45,8 @@ import { parseVariables, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { SceneHost } from "./host";
 import { AutoIncClock } from "./host";
-import { applyLanver, detectPolishLanguage } from "./language";
+import { applyLanver, detectLanguage, type LanguageCode } from "./language";
+import { autosaveBase, guiTexts, quickSaveBase, refusalsFor } from "./locale";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
 import type { GameState, DialogAssets, RunningFilm, RunningMovie, JackRefusal } from "./game-state";
 
@@ -185,6 +181,8 @@ export class PlayGame {
   private refusal: { side: Side } | null = null;
   /** the options of the game (`g_config`), edited by the F4 menu */
   readonly settings: GameConfig;
+  /** UI / LANVER language (assets or `opts.language`) */
+  readonly language: LanguageCode;
   /** the F4 menu; null when `menu` is false, or when it is omitted and `dialogs` is false */
   menu: GuiMenu | null = null;
   /** `g_optionsRequest`: the main menu opens in the next frame without a key (after an exit film) */
@@ -244,8 +242,10 @@ export class PlayGame {
     private readonly globalIcs: Ics,
     private readonly cursorImages: Map<string, Image16>,
     variables: Map<string, number>,
+    language: LanguageCode,
     private readonly opts: PlayOptions,
   ) {
+    this.language = language;
     this.defaults = new Map(variables);
     this.vars = new Variables(variables);
     const c = opts.config ?? {};
@@ -276,12 +276,13 @@ export class PlayGame {
       b.map((x) => new Pak(x)),
     );
     const variables = parseVariables(resource.read(resource.find("VARIABLE.ALL")!));
-    // Game_Run sets LANVER from g_language; here from SC001 dialogue id 10.
-    applyLanver(variables, await detectPolishLanguage(files));
+    const language = opts.language ?? (await detectLanguage(files)); // LANVER / UI from SC001 id 10
+    applyLanver(variables, language);
+    opts.save?.setSaveNames(quickSaveBase(language), autosaveBase(language));
     const globalIcs = parseIcs(decrypt(global.read("GLOBAL.ICS")), true);
     const images = new Map<string, Image16>();
     for (const name of [...allCursorFiles(), ...lensMaskFiles()]) if (resource.find(name)) images.set(name, decodeBm(resource.read(name)));
-    const game = new PlayGame(files, resource, global, globalIcs, images, variables, opts);
+    const game = new PlayGame(files, resource, global, globalIcs, images, variables, language, opts);
     game.audio.speechFallback = global;
     for (const n of bulletImageNames()) if (resource.find(n)) game.bulletImages.set(n, decodeBm(resource.read(n)));
     if (resource.find("RAMKA.BM")) game.frameImage = decodeBm(resource.read("RAMKA.BM"));
@@ -289,7 +290,7 @@ export class PlayGame {
     if (opts.dialogs !== false || withMenu) {
       if (opts.dialogs !== false) {
         game.dialogAssets = { font: parseFnt(resource.read("JACK.FNT")), tables: DIALOG_TABLES, remap: BUNDLED_REMAP };
-        game.refusals = JACK_REFUSALS;
+        game.refusals = refusalsFor(language);
       }
       const coatAssets = loadCoatAssets(global, resource);
       game.noticeFont = coatAssets.font;
@@ -300,7 +301,7 @@ export class PlayGame {
         game.menuAssets = loadMenuAssets(resource);
         game.menu = new GuiMenu({
           assets: game.menuAssets,
-          texts: TEXTS_PL,
+          texts: guiTexts(language),
           config: game.settings,
           scene: createSurface(640, 480),
           persist: (cfg) => opts.persistSettings?.(cfg),
@@ -347,7 +348,7 @@ export class PlayGame {
       this.menuCursorCountdown, this.keysPressed, this.wasTalking, this.musicClock, this.textCache, this.faceWindows,
       this.faceImages, this.armed, this.menuCursorSaved, this.menuGate, this.edge, this.drawEnabled, this.scrolling,
       this.cursorCountdown, this.overReaction, this.overObject, this.loadPromise, this.logged, this.lastInput,
-      this.idleMouse, this.files, this.resource, this.global, this.globalIcs, this.cursorImages, this.opts,
+      this.idleMouse, this.files, this.resource, this.global, this.globalIcs, this.cursorImages, this.opts, this.language,
       this.scenePhk, this.wheelSum, this.takeFlag, this.uniform, this.enter, this.addLog, this.release,
       this.captionTimer, this.answerMenuCursor, this.syncMouseVars, this.jackRefuses, this.refusalFrame, this.stepFilm,
       this.beginMovieFade, this.advanceMovieFade, this.stepMovie, this.keyFrame, this.leaveMenu, this.quickSave,

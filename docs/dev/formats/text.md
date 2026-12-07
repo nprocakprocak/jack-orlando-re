@@ -42,7 +42,7 @@ Pairs of tokens (usually one per line), read in a loop `do … while (g_textPos 
  | `SHOOT`, `SLAP` | 10, 11 | `008a1782`, `00723d9e` | |
  | `SHIFTX` | — (not in the file) | `005046f0` | recognized, but the file has no such name — unused variables |
 
-  Before loading, the indexes of `MOUSEX`/`MOUSEY` and `JACKX`/`JACKY` are set to `499` (outside the file's table). `XXX` (index 0) and `ISSOUND` (2) have no code variable. `Game_Run` sets `LANVER`, `ISSOUND`, `LIGHTVER`, and `JACKISMENU` by name (`Var_Set`) ([scripts.md](../engine/scripts.md)). In this engine `LANVER` keeps the file value and becomes `1` when `SC001` dialogue id 10 matches the Polish probe (`play/language.ts`).
+  Before loading, the indexes of `MOUSEX`/`MOUSEY` and `JACKX`/`JACKY` are set to `499` (outside the file's table). `XXX` (index 0) and `ISSOUND` (2) have no code variable. `Game_Run` sets `LANVER`, `ISSOUND`, `LIGHTVER`, and `JACKISMENU` by name (`Var_Set`) ([scripts.md](../engine/scripts.md)). In this engine `LANVER` keeps the file value and becomes `1` when `SC001` dialogue id 10 matches the Polish probe; UI captions follow that language (`play/language.ts`, `play/locale.ts`).
 - The file has 247 variables. Initial values: 234 × `0`, 12 × `1`, `LAST` = `5`. Names usually encode a scene number. They are plot and inventory flags. The first variable is `XXX`, the last is `JACKISMENU`. The `SLAP` row has two spaces, which does not matter.
 
 Scripts use the variables through `SETVAR` and the rest, and through `*NAME` in `Script_ReadValueOrVar` ([scripts.md](../engine/scripts.md)). A save stores `g_varValues` ([save.md](save.md)).

@@ -5,7 +5,8 @@ import { decodeBm, type Image16 } from "../formats/bm";
 import { decodePbm } from "../formats/pbm";
 import { interpreterPort } from "../areas";
 import { blitCopy, createSurface } from "../render/surface";
-import { VerbMenu, VERB_TEXTS, type BulletEvent } from "../bulletmenu";
+import { VerbMenu, type BulletEvent } from "../bulletmenu";
+import { verbTexts } from "./locale";
 import type { Inventory } from "../inventory";
 import { InventoryError, itemNameLookup, type CoatExit, type CoatHost } from "../inventory";
 import type { TopBarHost } from "../inventory/topbar";
@@ -320,7 +321,7 @@ export function bulletFrame(
     showBullet: this.showBullet,
     blocked: (!!d && (d.faceView("L") !== null || d.faceView("R") !== null)) || isNoControlScene(this.sceneName),
     cursorEnabled: !locked,
-    language: "P",
+    language: this.language,
   });
   let verb: Extract<BulletEvent, { type: "verbMenu" }> | null = null;
   for (const ev of events) {
@@ -345,7 +346,7 @@ export function openVerbWindow(this: GameState, x: number, y: number, gun: boole
   const snap = createSurface(640, 480);
   blitCopy(sc.renderer.framebuffer, sc.scrollX, 0, 640, 480, snap, 0, 0);
   this.verbScene = snap;
-  this.verbWindow = new VerbMenu(this.menuAssets, snap, x, y, gun, VERB_TEXTS.P);
+  this.verbWindow = new VerbMenu(this.menuAssets, snap, x, y, gun, verbTexts(this.language));
   this.verbLeftDown = false;
   this.audio.pauseEffects(true);
   return true;

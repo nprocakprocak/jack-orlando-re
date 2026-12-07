@@ -1,10 +1,13 @@
-// Language of the supplied game files, for the script variable LANVER.
-// The original exe baked g_language into .data and set LANVER once in Game_Run.
-// Here the Polish build is recognised from SC001 dialogue line 10.
+// Language of the supplied game files, for LANVER and UI captions.
+// The original exe baked g_language into .data. Here Polish is recognised from SC001 dialogue line 10;
+// anything else is treated as English (German is not auto-detected yet).
 
 import { findTalkLine, parseSceneDialogs, type Dcn } from "../formats/dialog";
 import { Pak } from "../formats/pak";
 import type { GameFiles } from "./types";
+
+/** g_language codes used by the original builds. */
+export type LanguageCode = "P" | "E" | "D";
 
 /** Scene whose opening line is used as the language probe. */
 export const LANGUAGE_PROBE_SCENE = "SC001";
@@ -37,10 +40,18 @@ export async function detectPolishLanguage(files: GameFiles): Promise<boolean> {
 }
 
 /**
- * Keep LANVER from VARIABLE.ALL; set it to 1 when the assets are Polish.
+ * Detect UI / LANVER language from the game files.
+ * Polish probe hit → `'P'`; otherwise `'E'` (no German probe yet).
+ */
+export async function detectLanguage(files: GameFiles): Promise<LanguageCode> {
+  return (await detectPolishLanguage(files)) ? "P" : "E";
+}
+
+/**
+ * Keep LANVER from VARIABLE.ALL; set it to 1 for Polish.
  * No-op when the name is missing from the table (writes would be dropped).
  */
-export function applyLanver(variables: Map<string, number>, polish: boolean): void {
+export function applyLanver(variables: Map<string, number>, language: LanguageCode): void {
   if (!variables.has("LANVER")) return;
-  if (polish) variables.set("LANVER", 1);
+  if (language === "P") variables.set("LANVER", 1);
 }

@@ -32,6 +32,7 @@ import { type SceneEvent } from "../scene";
 import type { Interpreter, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { AutoIncClock, SceneHost } from "./host";
+import type { LanguageCode } from "./language";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
 
 /** What the game needs to draw the dialog layer: the caption font and the dialog tables. */
@@ -143,6 +144,7 @@ export interface GameState {
   refusalCounter: number;
   refusal: { side: Side } | null;
   readonly settings: GameConfig;
+  readonly language: LanguageCode;
   menu: GuiMenu | null;
   optionsRequest: boolean;
   readonly defaults: ReadonlyMap<string, number>;

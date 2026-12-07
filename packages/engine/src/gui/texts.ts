@@ -65,9 +65,9 @@ export const TEXTS_PL: GuiTexts = {
   ok: "Ok",
 };
 
-/** English captions. Yes and No stay the Polish words. */
+/** Language 'E'. */
 export const TEXTS_EN: GuiTexts = {
-  ...TEXTS_PL,
+  title: "/2- Jack Orlando -",
   newGame: "Start a new game",
   load: "Load a game",
   save: "Save the game",
@@ -81,6 +81,8 @@ export const TEXTS_EN: GuiTexts = {
   talkInterruption: "Talk interruption",
   showText: "Dialogue subtitles",
   showBullet: "Show bullet",
+  yes: "Yes",
+  no: "No",
   mainMenu: "Main menu",
   audioOptionsTitle: "Audio controls",
   musicVolume: "Music volume",
@@ -90,4 +92,37 @@ export const TEXTS_EN: GuiTexts = {
   surround: "Pseudo surround music",
   musicDown: "Decrease music volume during dialogue",
   confirmQuit: "Are you sure you want to quit playing=?",
+  confirmYes: " Yes ",
+  confirmNo: " No ",
+  ok: "Ok",
+};
+
+/**
+ * Language 'D'. Fields that the Polish Steam listing never named in cleartext
+ * (`mainMenu`, volume labels, `confirmQuit`, toggle `yes`/`no`) fall back to English
+ * until those exe strings are recovered.
+ */
+export const TEXTS_DE: GuiTexts = {
+  ...TEXTS_EN,
+  newGame: "Neues Spiel beginnen",
+  load: "Spiel laden",
+  save: "Aktuelles Spiel speichern",
+  gameCtrl: "Spielsteuerung",
+  audioCtrl: "Audio-Steuerung",
+  about: "Spiel-Info",
+  quit: "Spiel beenden",
+  resume: "Spiel fortsetzen",
+  gameOptionsTitle: "Spielsteuerung",
+  walkSpeed: "Laufgeschwindigkeit",
+  talkInterruption: "Sprachunterbrechung",
+  showText: "Dialogtext",
+  showBullet: "Patrone zeigen",
+  yes: "Ja",
+  no: "Nein",
+  audioOptionsTitle: "Audio-Steuerung",
+  reverseStereo: "Stereo umkehren",
+  surround: "Pseudo-Surround Musik",
+  musicDown: "Leisere Musik beim Dialog",
+  confirmYes: " Ja ",
+  confirmNo: " Nein ",
 };

@@ -50,6 +50,26 @@ export const SLOT_TEXTS_PL: SlotTexts = {
   empty: "(puste)",
 };
 
+export const SLOT_TEXTS_EN: SlotTexts = {
+  loadTitle: "Which game would you like to reload=?",
+  saveTitle: "Select position to save to:",
+  newGame: "Start a new game",
+  cancel: "Cancel",
+  empty: "(empty)",
+};
+
+/**
+ * German slot titles. `saveTitle` falls back to English (opaque in the listing).
+ * `empty` is an engine label (not in the original string table).
+ */
+export const SLOT_TEXTS_DE: SlotTexts = {
+  loadTitle: "Welches Spiel möchten Sie laden=?",
+  saveTitle: SLOT_TEXTS_EN.saveTitle,
+  newGame: "Neues Spiel beginnen",
+  cancel: "Abbruch",
+  empty: "(leer)",
+};
+
 export const SLOT_COUNT = 10;
 /** Window 460 x 400, slot buttons 386 x 24 at x = 36, y = 60 + i * 28. */
 export const WIN_W = 460;

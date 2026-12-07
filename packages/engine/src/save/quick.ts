@@ -4,7 +4,12 @@
 import { pad2 } from "../core/pad";
 
 export const QUICK_NAME_PL = "Szybki Zapis";
+export const QUICK_NAME_EN = "Quick Save";
+export const QUICK_NAME_DE = "Schnellspeichern";
 export const AUTOSAVE_NAME_PL = "AUTO - ZAPIS";
+/** English and German builds share this autosave base. */
+export const AUTOSAVE_NAME_EN = "AUTOSAVE";
+export const AUTOSAVE_NAME_DE = AUTOSAVE_NAME_EN;
 
 /** `Save_MakeQuickName`: `<name> RRRR-MM-DD GG-MM.sav` (easy version `.svl`), local time, no seconds. */
 export function quickSaveName(now: Date, light: boolean, base = QUICK_NAME_PL): string {

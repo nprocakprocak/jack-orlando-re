@@ -348,7 +348,8 @@ describe("texts", () => {
     expect(Object.keys(TEXTS_EN)).toEqual(Object.keys(TEXTS_PL));
     expect(TEXTS_PL.load).toBe("Załaduj grę");
     expect(TEXTS_EN.load).toBe("Load a game");
-    expect(TEXTS_EN.yes).toBe(TEXTS_PL.yes);
+    expect(TEXTS_EN.yes).toBe("Yes");
+    expect(TEXTS_EN.confirmYes).toBe(" Yes ");
   });
 });
 

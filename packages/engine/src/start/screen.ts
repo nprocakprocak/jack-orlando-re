@@ -55,6 +55,38 @@ export const START_TEXTS_PL: StartTexts = {
   fullscreenHint: "Naciśnij F, aby przełączać tryb pełnoekranowy",
 };
 
+/** Engine start-screen captions (not from the original exe). */
+export const START_TEXTS_EN: StartTexts = {
+  title: "/2- Choose game mode -",
+  start: "Start",
+  inventory: "Inventory",
+  coat: "Coat",
+  bar: "Top bar",
+  easy: "Easy version",
+  saves: "Save game",
+  saveFiles: "Files on disk",
+  saveSlots: "In-game slots",
+  pauseOnBlur: "Pause when the game window blurs",
+  pendingNote: "Dimmed: not working in the game yet",
+  fullscreenHint: "Press F to toggle fullscreen",
+};
+
+/** Engine start-screen captions (not from the original exe). */
+export const START_TEXTS_DE: StartTexts = {
+  title: "/2- Spielmodus wählen -",
+  start: "Start",
+  inventory: "Inventar",
+  coat: "Mantel",
+  bar: "Obere Leiste",
+  easy: "Leichte Version",
+  saves: "Spielstand",
+  saveFiles: "Dateien auf der Festplatte",
+  saveSlots: "Speicherplätze im Spiel",
+  pauseOnBlur: "Pause außerhalb des Spielfensters",
+  pendingNote: "Abgedunkelt: funktioniert im Spiel noch nicht",
+  fullscreenHint: "F drücken, um den Vollbildmodus umzuschalten",
+};
+
 export const WINDOW_W = 560;
 export const WINDOW_H = 356;
 export const ROW_Y0 = 62;

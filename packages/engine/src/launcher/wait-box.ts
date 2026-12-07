@@ -8,8 +8,10 @@ import { createSurface, type Surface16 } from "../render/surface";
 import { LogoSequence } from "./logos";
 import { StripeWipe } from "./wipe";
 
-/** Lang_InitLauncherStrings, g_language 'P'; German " BITTE WARTEN ", English " PLEASE WAIT ". */
+/** Lang_InitLauncherStrings wait captions. */
 export const WAIT_TEXT_PL = " PROSZĘ CZEKAĆ ";
+export const WAIT_TEXT_DE = " BITTE WARTEN ";
+export const WAIT_TEXT_EN = " PLEASE WAIT ";
 /**
  * Launcher_Run does _memset(buffer + 4, 0x5ac8, 0x96000): memset takes one byte, so every byte is 0xc8 and every
  * RGB565 pixel 0xc8c8 (red). The window snapshots it; the work buffer is cleared right after, so only the box is red.

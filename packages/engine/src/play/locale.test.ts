@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { TEXTS_DE, TEXTS_EN, TEXTS_PL } from "../gui/texts";
+import { MAIN_MENU_TEXTS_DE, MAIN_MENU_TEXTS_EN, MAIN_MENU_TEXTS_PL } from "../mainmenu/texts";
+import { VERB_TEXTS } from "../bulletmenu/verbmenu";
+import {
+  autosaveBase,
+  guiTexts,
+  mainMenuTexts,
+  quickSaveBase,
+  refusalsFor,
+  slotTexts,
+  startTexts,
+  verbTexts,
+  waitText,
+} from "./locale";
+
+describe("locale selectors", () => {
+  it("picks the tables for P, E and D", () => {
+    expect(guiTexts("P")).toBe(TEXTS_PL);
+    expect(guiTexts("E")).toBe(TEXTS_EN);
+    expect(guiTexts("D")).toBe(TEXTS_DE);
+    expect(mainMenuTexts("P")).toBe(MAIN_MENU_TEXTS_PL);
+    expect(mainMenuTexts("E")).toBe(MAIN_MENU_TEXTS_EN);
+    expect(mainMenuTexts("D")).toBe(MAIN_MENU_TEXTS_DE);
+    expect(verbTexts("P")).toBe(VERB_TEXTS.P);
+    expect(verbTexts("D")).toBe(VERB_TEXTS.D);
+  });
+
+  it("uses the original quick-save and wait captions", () => {
+    expect(quickSaveBase("P")).toBe("Szybki Zapis");
+    expect(quickSaveBase("E")).toBe("Quick Save");
+    expect(quickSaveBase("D")).toBe("Schnellspeichern");
+    expect(autosaveBase("P")).toBe("AUTO - ZAPIS");
+    expect(autosaveBase("E")).toBe("AUTOSAVE");
+    expect(autosaveBase("D")).toBe("AUTOSAVE");
+    expect(waitText("P")).toContain("CZEKAĆ");
+    expect(waitText("E")).toContain("PLEASE WAIT");
+    expect(waitText("D")).toContain("BITTE WARTEN");
+  });
+
+  it("keeps three refusals per language with matching voices", () => {
+    for (const lang of ["P", "E", "D"] as const) {
+      const rows = refusalsFor(lang);
+      expect(rows).toHaveLength(3);
+      expect(rows.map((r) => r.voice)).toEqual(["N010.SND", "N020.SND", "N030.SND"]);
+    }
+  });
+
+  it("has start and slot captions for each language", () => {
+    expect(startTexts("E").start).toBe("Start");
+    expect(startTexts("D").easy).toContain("Leichte");
+    expect(slotTexts("E").cancel).toBe("Cancel");
+    expect(slotTexts("D").cancel).toBe("Abbruch");
+  });
+});

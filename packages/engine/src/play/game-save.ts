@@ -8,7 +8,6 @@ import { blitCopy, createSurface } from "../render/surface";
 import { VAR_SLOTS } from "../formats/save";
 import { NOTICE_Y_QUICKSAVE } from "../keys/notice";
 import {
-  QUICK_NAME_PL,
   SlotWindow,
   applyInventory,
   loadedVars,
@@ -20,6 +19,7 @@ import {
 } from "../save";
 import type { ScenePlayer } from "../scene";
 import { restoredScroll } from "../scene/scroll";
+import { quickSaveBase, slotTexts } from "./locale";
 import type { PlayInput } from "./types";
 import type { GameState } from "./game-state";
 
@@ -73,7 +73,7 @@ export function quickSave(this: GameState, notice: boolean): void {
   const save = this.opts.save;
   if (!save) return;
   if (notice && this.noticeFont)
-    this.notice.showAuto(NOTICE_Y_QUICKSAVE, encodeMazovia(QUICK_NAME_PL), this.noticeFont);
+    this.notice.showAuto(NOTICE_Y_QUICKSAVE, encodeMazovia(quickSaveBase(this.language)), this.noticeFont);
   const state = saveState.call(this);
   io.call(
     this,
@@ -127,7 +127,7 @@ export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boo
         (d) => {
           this.modal = false;
           this.slotUi = {
-            win: new SlotWindow(this.menuAssets!, scene, kind, d),
+            win: new SlotWindow(this.menuAssets!, scene, kind, d, slotTexts(this.language)),
             kind,
             scene,
             screen: createSurface(640, 480),

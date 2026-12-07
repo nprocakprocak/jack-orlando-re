@@ -29,11 +29,18 @@ export interface QuickSaveResult {
 export class SaveManager {
   /** `tempjs`: the state at scene start, kept in memory and in the store */
   temp: Uint8Array | null = null;
+  private quickBase: string;
+  private autosaveBase: string;
 
-  constructor(private readonly o: SaveManagerOptions) {}
+  constructor(private readonly o: SaveManagerOptions) {
+    this.quickBase = o.quickName ?? QUICK_NAME_PL;
+    this.autosaveBase = o.autosaveName ?? AUTOSAVE_NAME_PL;
+  }
 
-  private get quickBase() {
-    return this.o.quickName ?? QUICK_NAME_PL;
+  /** `g_quickSaveName` / `g_autosaveName` after language detection. */
+  setSaveNames(quickName: string, autosaveName: string): void {
+    this.quickBase = quickName;
+    this.autosaveBase = autosaveName;
   }
 
   /** Scene start (`Game_Run`): writes `tempjs`. Call before PRE/INIT of the scene run. */
@@ -45,7 +52,7 @@ export class SaveManager {
   /** Autosave (end of the first frame of a scene): always a copy of `tempjs`. */
   async autosave(): Promise<string | null> {
     if (!this.temp) return null;
-    const name = autosaveFileName(this.o.light, this.o.autosaveName ?? AUTOSAVE_NAME_PL);
+    const name = autosaveFileName(this.o.light, this.autosaveBase);
     await this.o.store.write(name, copyTemp(this.temp));
     return name;
   }

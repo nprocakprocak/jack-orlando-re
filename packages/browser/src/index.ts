@@ -3,7 +3,7 @@
 import { gameVolumeToLevel, Mixer, MUSIC_CHANNEL, MusicPlayer, WebAudioBackend } from "jack-orlando-re/audio";
 import { attachDisplay, clientToScreen, EngineLoop, runLoop, type FrameInfo } from "jack-orlando-re/core";
 import { drawCursor } from "jack-orlando-re/cursor";
-import { GuiWindow, HAND_TIP, TEXTS_PL } from "jack-orlando-re/gui";
+import { GuiWindow, HAND_TIP } from "jack-orlando-re/gui";
 import {
   buildWaitScreen,
   ClickSkip,
@@ -24,7 +24,18 @@ import {
   type MainMenuEvent,
 } from "jack-orlando-re/mainmenu";
 import { bindPause, browserStorage, readPauseOnBlur, type PauseBinding } from "jack-orlando-re/pause";
-import { drawOverlays, PlayGame, type GameFiles, type PlayInput } from "jack-orlando-re/play";
+import {
+  detectLanguage,
+  drawOverlays,
+  guiTexts,
+  mainMenuTexts,
+  PlayGame,
+  startTexts,
+  waitText,
+  type GameFiles,
+  type LanguageCode,
+  type PlayInput,
+} from "jack-orlando-re/play";
 import {
   blitCopy,
   createSurface,
@@ -152,6 +163,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let lastScreen: Surface16 | undefined;
   let preparedGame: PlayGame | null = null;
   let openLoadPending = false;
+  let languageReady: Promise<LanguageCode> | null = null;
   const startStore = new StartStore();
   const configStore = new ConfigStore();
   const filmClick = new ClickSkip();
@@ -209,6 +221,11 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
 
   function inventoryMode(): "coat" | "bar" {
     return options.inventory ?? startStore.loadModes().inventory;
+  }
+
+  function ensureLanguage(): Promise<LanguageCode> {
+    if (!languageReady) languageReady = detectLanguage(files);
+    return languageReady;
   }
 
   function makeSave(): SaveManager {
@@ -417,8 +434,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
 
   async function buildGame(scene: string, gen: number): Promise<PlayGame> {
     const sound = backend;
+    const lang = await ensureLanguage();
     return PlayGame.create(files, {
       start: scene,
+      language: lang,
       talkTicks: options.talkTicks,
       vars: { ...(options.vars ?? {}) },
       dialogs: options.dialogs !== false,
@@ -624,8 +643,9 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   async function playLogos(gen: number): Promise<void> {
     try {
       const assets = await ensureStartAssets();
+      const lang = await ensureLanguage();
       if (stopped || gen !== generation) return;
-      const fx = new LaunchSequence(buildWaitScreen(assets.menu));
+      const fx = new LaunchSequence(buildWaitScreen(assets.menu, waitText(lang)));
       launchFx = fx;
       try {
         fx.setLogos(await fetchLogos(files.read));
@@ -737,7 +757,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       if (stopped || gen !== generation) return;
       game = null;
       preparedGame = null;
+      const lang = await ensureLanguage();
+      if (stopped || gen !== generation) return;
       menu = new MainMenu(menuAssets, {
+        texts: mainMenuTexts(lang),
         sound: music !== null,
         musicVolume: loadSettings().musicVol,
         previous: from,
@@ -836,10 +859,12 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       setInfo(`start screen: ${e instanceof Error ? e.message : String(e)}`);
       throw e;
     }
+    const lang = await ensureLanguage();
     if (stopped) return;
     startScreen = new StartScreen({
       assets: startAssets.menu,
-      texts: TEXTS_PL,
+      texts: guiTexts(lang),
+      startTexts: startTexts(lang),
       background: startAssets.background,
       state: { modes: startStore.loadModes(), pauseOnBlur: startStore.loadPauseOnBlur() },
     });

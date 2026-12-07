@@ -5,6 +5,7 @@ import { Pak } from "../formats/pak";
 import { encrypt } from "../formats/textcrypt";
 import {
   applyLanver,
+  detectLanguage,
   detectPolishLanguage,
   isPolishDcn,
   LANGUAGE_PROBE_LINE_ID,
@@ -80,25 +81,39 @@ describe("isPolishDcn", () => {
 });
 
 describe("applyLanver", () => {
-  it("keeps VARIABLE.ALL when the assets are not Polish", () => {
+  it("keeps VARIABLE.ALL when the language is not Polish", () => {
     const vars = new Map([
       ["LANVER", 0],
       ["GUN", 0],
     ]);
-    applyLanver(vars, false);
+    applyLanver(vars, "E");
     expect(vars.get("LANVER")).toBe(0);
   });
 
-  it("sets LANVER to 1 when Polish is detected", () => {
+  it("sets LANVER to 1 for Polish", () => {
     const vars = new Map([["LANVER", 0]]);
-    applyLanver(vars, true);
+    applyLanver(vars, "P");
     expect(vars.get("LANVER")).toBe(1);
   });
 
   it("does not invent LANVER when the name is absent", () => {
     const vars = new Map([["GUN", 0]]);
-    applyLanver(vars, true);
+    applyLanver(vars, "P");
     expect(vars.has("LANVER")).toBe(false);
+  });
+});
+
+describe("detectLanguage", () => {
+  it("returns P for the Polish probe and E otherwise", async () => {
+    const polish = encrypt(plainDcn(10, `Label ${POLISH_PROBE_NEEDLE} end`));
+    const other = encrypt(plainDcn(10, "Short invented foreign label"));
+    const filesOf = (bytes: Uint8Array): GameFiles => ({
+      async read() {
+        return bytes;
+      },
+    });
+    expect(await detectLanguage(filesOf(pakBytes({ "SC001.DCN": polish })))).toBe("P");
+    expect(await detectLanguage(filesOf(pakBytes({ "SC001.DCN": other })))).toBe("E");
   });
 });
 
