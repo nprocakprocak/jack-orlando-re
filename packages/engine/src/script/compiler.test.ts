@@ -20,16 +20,31 @@ const compile = (s: string) => compileMcc(bytes(s));
 const one = (s: string) => compile(`[M]\r\n${s}\r\n`).commands[0];
 
 describe("word table", () => {
-  it("has the 155 words of the compiler and codes 1..0xa3 without the gaps", () => {
-    expect(Object.keys(WORDS)).toHaveLength(155);
+  it("has the 156 words of the compiler and codes 1..0xa4 without the gaps", () => {
+    expect(Object.keys(WORDS)).toHaveLength(156);
     const codes = new Set(Object.values(WORDS));
-    expect(codes.size).toBe(155);
+    expect(codes.size).toBe(156);
     for (const gap of [0x1f, 0x24, 0x35, 0x4e, 0x4f, 0x69, 0x6b, 0x7f]) expect(codes.has(gap)).toBe(false);
-    expect(Math.max(...codes)).toBe(0xa3);
+    expect(Math.max(...codes)).toBe(0xa4);
     expect(NAMES[0x21]).toBe("TALKRANDOM");
     expect(NAMES[0x22]).toBe("TAKE");
     expect(NAMES[0xa1]).toBe("SAVEABLE");
     expect(NAMES[0xa2]).toBe("EXITTODOS");
+    expect(NAMES[0xa4]).toBe("SETPOSITIONEMIX");
+  });
+
+  it("SETPOSITIONEMIX reads object1, level, x, y and object2", () => {
+    const c = one("SetPositionEMix A1.BM 12 186 101 A0.BM");
+    expect(c.code).toBe(WORDS.SETPOSITIONEMIX);
+    expect(c.n1).toBe("A1.BM");
+    expect(c.n2).toBe("A0.BM");
+    expect(c.a[5]).toBe(12);
+    expect(c.a[0]).toBe(186);
+    expect(c.a[1]).toBe(101);
+    expect(c.refs).toEqual([
+      [2, "object", "A1.BM"],
+      [6, "object", "A0.BM"],
+    ]);
   });
 });
 

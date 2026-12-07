@@ -75,6 +75,8 @@ export function run(this: HostState, cmd: Command, ctx: CommandContext): Command
     case WORDS.SETPOSITIONE: // SETPOSITIONE object x y
     case WORDS.SETPOSITIONEV: // SETPOSITIONEV
       return objectBody.setObjectPosition.call(self, cmd, ctx);
+    case WORDS.SETPOSITIONEMIX: // SETPOSITIONEMIX src n x y dst (demo)
+      return objectBody.setPositionEMix.call(self, cmd, ctx);
     case WORDS.MOVEE:
       return objectBody.run.call(self, cmd);
     case WORDS.PUNDERE: // PUNDERE person object
@@ -115,6 +117,7 @@ export function run(this: HostState, cmd: Command, ctx: CommandContext): Command
     case WORDS.SETPOSSCROLL:
     case WORDS.POINTROTATE:
     case WORDS.SAVEABLE:
+    case WORDS.EXITTODOS:
       return sceneBody.run.call(self, cmd);
     case WORDS.ACTIVEMACROANIMA:
       return animBody.run.call(self, cmd, ctx);

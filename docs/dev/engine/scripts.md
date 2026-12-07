@@ -144,7 +144,8 @@ Columns: the code, the word, the arguments (in the order they are read; `→ a[i
 | 0x7e | `DEACTIVEMACRO` | a name | active = 0 for macros of that name | 6 |
 | 0x95 | `REACTIVESELF` | — | `pc = start − 1`, the operation counter = 0 (from the start) | 17 |
 | 0x9f | `ITEMPRESENT` | `item var` | `var = Inventory_Has(item)` `00408c80` | 2 |
-| 0xa3 | `ANYKEY` | `var` | `var = 1` when a key or a button was pressed, otherwise 0 | 0 |
+| 0xa3 | `ANYKEY` | `var` | `var = 1` when a key or a button was pressed, otherwise 0. Used by the Demo Episode wait loop on SC008B | 0 (retail); demo uses it |
+| 0xa4 | `SETPOSITIONEMIX` | `object1 N x y object2` | Demo Episode only. Writes object1's x/y, copies its picture, captures the background at that rectangle (sprite priority 0), blends non-zero source pixels onto the capture with `blend565` level `N` (`FUN_0046f640`), and `Sprite_Set`s the result on object2 at `(x, y)`. SC008B's slideshow. | demo |
 | 0x60 | `INCLUDE` | a name | **no branch**. An unrecognized command. | 0 |
 
 ### Scenes, the game, the cursor, the inventory
@@ -155,7 +156,7 @@ Columns: the code, the word, the arguments (in the order they are read; `→ a[i
 | 0x83 | `RUNAVX` | `movie scene` | the movie under `Movies`, stored at `0x5348b0`. The second argument is stored at `0x7cde98` and `g_sceneChange = 1`. The scene name is never read. | 27 |
 | 0x4b | `GAMEOVER` | — | a temporary episode menu: start over, or SC001, SC032, SC075, SC100. | 0 |
 | 0x75 | `EXITGAME` | — | a fatal exit | 0 |
-| 0xa2 | `EXITTODOS` | — | `FUN_0040bc00(1)` and a fatal exit | 0 |
+| 0xa2 | `EXITTODOS` | — | Fade scene sounds, a closing wipe (`FUN_00402bb0`), clear channels (`FUN_0040bc20`), then `Sys_FatalExit`. Demo SC008B ends here; the engine calls `onExit("quit")` | 0 (retail); demo uses it |
 | 0xa1 | `SAVEABLE` | `n` | `0x87165e = n`. Whether a save is allowed (the default is 1). The read at save time was not fully traced | 33 |
 | 0x74 | `PAUSE` | — | P: turns every other macro off and waits for Enter | 0 |
 | 0x22 | `TAKE` | an object | the item into the hand: `g_cursorMode = 5`, the cursor is the object's picture, `g_heldItemName`, the "growing" animation ([cursor.md](cursor.md)). `0x7bf598[i] = 1` | 133 |

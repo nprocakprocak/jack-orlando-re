@@ -279,6 +279,9 @@ export class Interpreter {
         for (const x of this.macros)
           if (cmd.n1 === "ALL" || x.name === cmd.n1) x.locked = cmd.code === WORDS.BLOCKMACRO;
         break;
+      case WORDS.ANYKEY: // ANYKEY var: 1 when a key or button was pressed (demo SC008B)
+        this.setVar(cmd, 0, this.host.anyInput?.() ? 1 : 0);
+        break;
       case WORDS.RANDOM: {
         // RANDOM var lo hi
         const r = this.host.random?.() ?? Math.floor(Math.random() * 0x8000);

@@ -19,6 +19,9 @@ export function run(this: HostState, cmd: Command): CommandResult {
     case 0xa1: // SAVEABLE n
       this.saveable = a[0] !== 0;
       return "done";
+    case 0xa2: // EXITTODOS: tidy sound, close wipe, Sys_FatalExit (demo SC008B)
+      this.env.exitToDos?.();
+      return "done";
     // -- camera
     case 0x2b: // SETSHIFTX
       sc.setScroll(a[0]);

@@ -35,6 +35,7 @@ import type {
   TickResult,
 } from "./player-state";
 import * as jackBody from "./player-jack";
+import * as mixBody from "./player-mix";
 import * as objectBody from "./player-objects";
 import * as personBody from "./player-persons";
 import * as shadowBody from "./player-shadow";
@@ -316,6 +317,10 @@ export class ScenePlayer {
   objectAnim(name: string): ObjectAnimation | null { return objectBody.objectAnim.call(this as unknown as ScenePlayerState, name); }
   objectPosition(name: string): { x: number; y: number } | null { return objectBody.objectPosition.call(this as unknown as ScenePlayerState, name); }
   setObjectPosition(name: string, x: number, y: number, relative = false): void { return objectBody.setObjectPosition.call(this as unknown as ScenePlayerState, name, x, y, relative); }
+  /** SETPOSITIONEMIX src n x y dst (demo SC008B). */
+  setPositionEMix(src: string, level: number, x: number, y: number, dst: string): boolean {
+    return mixBody.setPositionEMix.call(this as unknown as ScenePlayerState, src, level, x, y, dst);
+  }
   setObjectVisible(name: string, visible: boolean): void { return objectBody.setObjectVisible.call(this as unknown as ScenePlayerState, name, visible); }
   startObjectAnim(name: string, a: AnimaArgs): boolean { return objectBody.startObjectAnim.call(this as unknown as ScenePlayerState, name, a); }
   startGlobalInsertion(name: string, facing: 1 | -1, scaleMul = 1): boolean { return jackBody.startGlobalInsertion.call(this as unknown as ScenePlayerState, name, facing, scaleMul); }

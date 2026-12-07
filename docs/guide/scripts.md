@@ -68,6 +68,7 @@ The interpreter runs these.
 | `INC` | var | Add 1. |
 | `INCC` | var, n | Add n. |
 | `RANDOM` | var, from, to | Assign a value in that range. |
+| `ANYKEY` | var | Set to 1 when a key or mouse button was pressed this frame, else 0 (Demo Episode). |
 | `IF` | var, n | Run the block when they are equal. |
 | `IFF` | var, op, n | `op` is `>`, `=`, or `<`. |
 | `IFANSWER` | dialog, n | Run the block when that dialogue's answer is n. |
@@ -126,6 +127,7 @@ Arguments below are in the order the compiler reads them. `person` is `JACK` or 
 |---|---|---|
 | `SETPOSITIONE` | object, value, value | Place an object. |
 | `SETPOSITIONEV` | object, n, n | Place an object from numbers. |
+| `SETPOSITIONEMIX` | object, n, x, y, object | Demo Episode: blend the first object's picture over the background into the second object's sprite (`blend565` level `n`). |
 | `MOVEE` | object, dx, dy | Move an object. |
 | `MOVEEP` | object, dx, dy | Move an object's point by that offset. |
 | `SHOWE` | object | Show it. |
@@ -188,6 +190,7 @@ Arguments below are in the order the compiler reads them. `person` is `JACK` or 
 | `UNLOCKCANAL` | n | Free a sound channel. |
 | `REFRESHSCREEN` | | The next scene change fades. |
 | `GOTOSCENE` | name | Change scene at the end of the frame. A file extension, if present, is removed. |
+| `EXITTODOS` | | End the session (`onExit("quit")`). Demo Episode SC008B. |
 | `RUNFILMP` | film, x, y, mode | Play a film from the scene, then continue the script. |
 | `RUNGLOBALFILMP` | film, x, y, mode | Play a film named in `GLOBAL.FCM`. |
 | `RUNAVX` | film, scene | Play `Movies/<film>16.AVX` after the frame. The scene name is kept with the request. |
@@ -218,7 +221,7 @@ These need the dialogue layer (`PlayOptions.dialogs`, on by default). With the l
 
 These words are real. The compiler reads the arguments. The play host logs the command and continues.
 
-`RUNFILM` (name and three numbers), `HIDETALK`, `MOVEAR` (person, dx, dy, dir), `SHOWFRAMEDIR` (person and two numbers), `CURSORAS` (a name), `SLAP`, `SHOOT`, `MIXING` (a number), `GAMEOVER`, `PAUSE`, `EXITGAME`, `EXITTODOS`, `INCLUDE` (a name), `MESSAGE` (a name).
+`RUNFILM` (name and three numbers), `HIDETALK`, `MOVEAR` (person, dx, dy, dir), `SHOWFRAMEDIR` (person and two numbers), `CURSORAS` (a name), `SLAP`, `SHOOT`, `MIXING` (a number), `GAMEOVER`, `PAUSE`, `EXITGAME`, `INCLUDE` (a name), `MESSAGE` (a name).
 
 ## Variables
 

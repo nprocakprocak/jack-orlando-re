@@ -10,6 +10,13 @@ export function setObjectPosition(this: HostState, cmd: Command, ctx: CommandCon
   return "done";
 }
 
+/** SETPOSITIONEMIX src n x y dst (case 0xa3): blend src over the background into dst's sprite. */
+export function setPositionEMix(this: HostState, cmd: Command, ctx: CommandContext): CommandResult {
+  return this.env.scene.setPositionEMix(cmd.n1, cmd.a[5], ctx.arg(0), ctx.arg(1), cmd.n2)
+    ? "done"
+    : "unhandled";
+}
+
 // PUNDERE person object / POVERE
 export function placeAgainst(this: HostState, cmd: Command): CommandResult {
   const sc = this.env.scene;

@@ -253,6 +253,10 @@ function fakeScene() {
     setObjectPosition(n: string, x: number, y: number, rel = false) {
       calls.push(`obj ${n} ${x},${y} ${rel}`);
     },
+    setPositionEMix(src: string, level: number, x: number, y: number, dst: string) {
+      calls.push(`mix ${src} ${level} ${x},${y} ${dst}`);
+      return src !== "NOPE" && dst !== "NOPE";
+    },
     setObjectVisible(n: string, v: boolean) {
       calls.push(`vis ${n} ${v}`);
     },
@@ -308,6 +312,8 @@ export function setup(text: string, talkTicks = 3, items?: ItemPort, autoInc?: A
     fade: 0,
     answers: [] as [number, number][],
     films: [] as [string, number, number, number, boolean | undefined][],
+    anyInput: false,
+    exitToDos: 0,
   };
   const env: HostEnv = {
     scene: scene as unknown as ScenePlayer,
@@ -315,6 +321,10 @@ export function setup(text: string, talkTicks = 3, items?: ItemPort, autoInc?: A
     gotoScene: (n) => out.goto.push(n),
     requestFade: () => out.fade++,
     clickX: () => 0,
+    anyInput: () => out.anyInput,
+    exitToDos: () => {
+      out.exitToDos++;
+    },
     answer: (id, asked) => {
       out.answers.push([id, asked]);
       return 7;

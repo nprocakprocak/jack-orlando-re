@@ -171,6 +171,10 @@ export class SceneHost implements ScriptHost {
     return this.env.clickX();
   }
 
+  anyInput(): boolean {
+    return this.env.anyInput?.() ?? false;
+  }
+
   random(): number {
     // rand() of the C library: any 0..0x7fff will do (deterministic, so that runs repeat)
     this.rng = (Math.imul(this.rng, 1103515245) + 12345) >>> 0;

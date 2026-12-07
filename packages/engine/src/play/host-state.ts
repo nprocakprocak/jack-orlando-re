@@ -59,6 +59,10 @@ export interface HostEnv {
   items?: ItemPort;
   /** The AUTOINCRANGE clock (owned by the game: it outlives the scene); without it the command only sets the variable. */
   autoInc?: AutoIncClock;
+  /** ANYKEY: a key or mouse button this frame (demo SC008B wait loop). */
+  anyInput?(): boolean;
+  /** EXITTODOS: end the session (demo SC008B; original Sys_FatalExit after a wipe). */
+  exitToDos?(): void;
 }
 
 /** The scene host, including the fields the class keeps private. A wrapper casts `this`. */

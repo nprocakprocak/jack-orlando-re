@@ -209,6 +209,22 @@ describe("SceneHost: scene and Jack commands", () => {
     expect(s.out.goto).toEqual(["SC008"]);
   });
 
+  it("EXITTODOS asks the game to leave (demo SC008B)", () => {
+    const s = setup("[A] ExitToDos");
+    s.it.start("A");
+    step(s);
+    expect(s.out.exitToDos).toBe(1);
+    expect(s.host.skipped.size).toBe(0);
+  });
+
+  it("SETPOSITIONEMIX hands src, level, point and dst to the scene", () => {
+    const s = setup("[A] SetPositionEMix A1.BM 12 186 101 A0.BM");
+    s.it.start("A");
+    step(s);
+    expect(s.scene.calls).toEqual(["mix A1.BM 12 186,101 A0.BM"]);
+    expect(s.host.skipped.size).toBe(0);
+  });
+
   it("JACKTEMPO DATA fixes the step delay, FREE gives the option back", () => {
     const s = setup("[A] JackTempo DATA JackTempo FREE");
     s.it.start("A");

@@ -31,6 +31,7 @@ class TestHost implements ScriptHost {
   results: Record<string, CommandResult | (() => CommandResult)> = {};
   click = 0;
   rand = 0;
+  input = false;
   lastCtx: CommandContext | null = null;
   command(cmd: Command, ctx: CommandContext): CommandResult {
     this.lastCtx = ctx;
@@ -40,6 +41,9 @@ class TestHost implements ScriptHost {
   }
   clickX(): number {
     return this.click;
+  }
+  anyInput(): boolean {
+    return this.input;
   }
   random(): number {
     return this.rand;
@@ -132,6 +136,17 @@ describe("variables and conditions", () => {
     it.start("M");
     runAll(it);
     expect(it.vars.get("A")).toBe(3 + (7 % 3));
+  });
+
+  it("AnyKey writes 1 when the host reports input, else 0", () => {
+    const { host, it } = setup("[M] AnyKey A");
+    it.start("M");
+    runAll(it);
+    expect(it.vars.get("A")).toBe(0);
+    host.input = true;
+    it.start("M");
+    runAll(it);
+    expect(it.vars.get("A")).toBe(1);
   });
 
   it("*VAR arguments reach the host through ctx.arg", () => {
@@ -387,6 +402,6 @@ describe("helpers", () => {
   });
 
   it("WAIT_KIND names only compiled codes", () => {
-    for (const code of Object.keys(WAIT_KIND)) expect(Number(code)).toBeLessThanOrEqual(0xa3);
+    for (const code of Object.keys(WAIT_KIND)) expect(Number(code)).toBeLessThanOrEqual(0xa4);
   });
 });

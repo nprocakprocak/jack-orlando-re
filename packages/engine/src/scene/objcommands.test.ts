@@ -124,6 +124,34 @@ describe("object commands on a fake player", () => {
     return { r, o, self, persons, call };
   };
 
+  it("SETPOSITIONEMIX blends src over the background into dst without redrawing src", () => {
+    const { r, o, self, call } = make();
+    const dstBase = img(2, 2, 0x0000, "rgb565");
+    const dstId = r.add(dstBase, 4, SCALE_KEEP);
+    const dst = {
+      ...o,
+      id: dstId,
+      name: "DST",
+      z: 1,
+      base: dstBase,
+      x: 0,
+      y: 500,
+      visible: false,
+    };
+    self.objectByName.set("DST", dst);
+    self.world.objects.push({ x: 0, y: 500, quad: [0, 0, 1, 0, 1, 1, 0, 1], center: [0, 0], valid: true });
+    // solid non-zero src over mid-grey backdrop → blend565 toward src
+    o.base = img(2, 2, 0xffff, "rgb565");
+    self.backdrop = img(64, 64, 0x8410, "rgb565");
+    expect(call("setPositionEMix", "OBJ", 16, 10, 10, "DST")).toBe(true);
+    expect([o.x, o.y]).toEqual([10, 10]);
+    expect(r.sprite(o.id)!.x).toBe(10); // src sprite not moved by the mix
+    const sp = r.sprite(dstId)!;
+    expect([sp.x, sp.y, dst.visible]).toEqual([10, 10, true]);
+    expect(sp.image!.pixels[0]).toBe(blend565(0x8410, 0xffff, 16));
+    expect(call("setPositionEMix", "NOPE", 8, 0, 0, "DST")).toBe(false);
+  });
+
   it("SHOWANIMAFRAME shows ACI image n at object + offset and sets the image index", () => {
     const { r, o, call } = make();
     expect(call("showAnimFrame", "OBJ", 1)).toBe(true);

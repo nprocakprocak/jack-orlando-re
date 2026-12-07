@@ -38,6 +38,8 @@ export interface ScriptHost {
   command(cmd: Command, ctx: CommandContext): CommandResult;
   /** x of the last mouse click in scene coordinates (IFMOUSEXM / IFMOUSEXW). */
   clickX?(): number;
+  /** ANYKEY: true when a key or mouse button was pressed this frame. */
+  anyInput?(): boolean;
   /** rand() of the C library, 0..0x7fff (RANDOM, TALKRANDOM). */
   random?(): number;
   /** A macro ran past its last command. The game calls Jack_Stand when the last command

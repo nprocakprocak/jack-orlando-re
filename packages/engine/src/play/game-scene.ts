@@ -14,7 +14,7 @@ import { SceneHost, TALK_TICKS, type HostEnv } from "./host";
 import type { GameState } from "./game-state";
 import { itemPort } from "./game-inventory";
 import { makeDialog } from "./game-dialog";
-import { saveState, restoreJack } from "./game-save";
+import { finish, saveState, restoreJack } from "./game-save";
 import { playSounds } from "./game-frame";
 
 const MAX_LOG = 400;
@@ -98,6 +98,16 @@ async function installLoaded(
       this.fadeRequested = true;
     },
     clickX: () => this.clickX,
+    anyInput: () =>
+      this.keysPressed.size > 0 ||
+      this.lastInput.pressed ||
+      !!this.lastInput.rightPressed ||
+      !!this.lastInput.middlePressed ||
+      (!!this.lastInput.right && !this.prevRight) ||
+      (!!this.lastInput.middle && !this.prevMiddle) ||
+      this.lastInput.escape === true ||
+      this.escPressed,
+    exitToDos: () => finish.call(this, "quit"),
     answer: (id, asked) => (this.opts.answer ? this.opts.answer(id, asked) : 0),
     log: (e) => onLog.call(this, e),
     audio: this.audio,

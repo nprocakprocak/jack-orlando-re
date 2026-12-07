@@ -173,6 +173,8 @@ export const WORDS: Readonly<Record<string, number>> = {
   SAVEABLE: 0xa1,
   EXITTODOS: 0xa2,
   ANYKEY: 0xa3,
+  /** Demo Episode (SC008B): blend object1 onto the scene into object2's sprite. */
+  SETPOSITIONEMIX: 0xa4,
 };
 
 /** Canonical word of each code. */
@@ -352,6 +354,8 @@ export const SPEC: Readonly<Record<number, Step[]>> = {
   0xa0: ["n1", ["s", 0], ["r", 0, "area", "n1"]],
   0xa1: [["s", 0]],
   0xa3: ["n2", ["r", 0, V, "n2"]],
+  // object1, mix level, x, y, object2 (demo Script_CompileMacros case 0xa4)
+  0xa4: ["n1", ["s", 5], ["v", 0, 3], ["v", 1, 4], "n2", ["r", 2, O, "n1"], ["r", 6, O, "n2"]],
 };
 
 /** drops the first and the last character ("[PRE]" -> "PRE"). */
