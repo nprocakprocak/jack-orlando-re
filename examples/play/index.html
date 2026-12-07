@@ -4,152 +4,122 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jack Orlando Reverse Engineered</title>
-    <style>
-      body {
-        background: #111;
-        color: #ddd;
-        font:
-          14px/1.4 system-ui,
-          sans-serif;
-        margin: 16px;
-      }
-      canvas {
-        display: block;
-        image-rendering: pixelated;
-        border: 1px solid #333;
-        cursor: none;
-        width: 640px;
-        max-width: 100%;
-        margin-top: 12px;
-      }
-      #layout {
-        display: flex;
-        align-items: flex-start;
-        gap: 28px;
-        flex-wrap: wrap;
-      }
-      #keys {
-        margin: 12px 0 0;
-        padding: 0;
-        list-style: none;
-        width: 280px;
-        max-width: 100%;
-      }
-      #keys li {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 6px 8px;
-        margin: 0 0 8px;
-      }
-      #keys li.nav {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-      }
-      #keys .combo {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        max-width: 100%;
-      }
-      #keys kbd {
-        font-family: ui-monospace, Consolas, monospace;
-        font-size: 12px;
-        line-height: 1.4;
-        color: #eee;
-        background: #1c1c1c;
-        border: 1px solid #444;
-        border-radius: 3px;
-        padding: 0 5px;
-      }
-      p {
-        margin: 6px 0;
-      }
-      #info:empty {
-        display: none;
-      }
-      .how,
-      #info {
-        max-width: 640px;
-      }
-      #zip-box {
-        margin-top: 12px;
-        max-width: 640px;
-      }
-      #zip-progress progress {
-        display: block;
-        width: 100%;
-        margin-top: 8px;
-      }
-      body.start canvas {
-        cursor: default;
-      }
-      /* Fullscreen box for the canvas. --fs-w / --fs-h come from fullscreen.ts. */
-      #stage:fullscreen {
-        background: #000;
-        cursor: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0;
-        overflow: hidden;
-      }
-      #stage:fullscreen canvas {
-        flex: none;
-        width: var(--fs-w) !important;
-        height: var(--fs-h) !important;
-        max-width: none !important;
-        margin: 0 !important;
-        border: none !important;
-        image-rendering: var(--fs-render, pixelated) !important;
-      }
-    </style>
   </head>
   <body>
-    <h1>Jack Orlando Reverse Engineered</h1>
-    <p>Plays Jack Orlando from files you supply.</p>
-    <div id="layout">
-      <div id="stage">
-        <canvas id="screen" width="640" height="480"></canvas>
+    <div class="page">
+      <header class="masthead">
+        <p class="eyebrow">An adventure game from the 1930s</p>
+        <h1>Jack Orlando<br />Reverse Engineered</h1>
+        <p class="subtitle">Play the game in your browser.</p>
+      </header>
+
+      <div class="divider" aria-hidden="true">◆</div>
+
+      <div class="play-area">
+        <div id="stage" class="frame">
+          <canvas id="screen" width="640" height="480"></canvas>
+        </div>
+
+        <div id="zip-box" hidden>
+          <div
+            id="drop-zone"
+            class="frame drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Choose a ZIP of the game directory"
+          >
+            <div class="drop-inner">
+              <div class="file-icon" aria-hidden="true">⇧</div>
+              <h2 class="drop-title">Drop game assets here</h2>
+              <p id="zip-progress" hidden><progress max="100" value="0"></progress> <span></span></p>
+            </div>
+          </div>
+          <input id="zip" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden />
+        </div>
+
+        <p id="info" hidden></p>
       </div>
-      <ul id="keys" hidden>
-        <li><kbd>F1</kbd> Toggle coat</li>
-        <li><kbd>F2</kbd> Save game</li>
-        <li><kbd>F3</kbd> Load game</li>
-        <li><kbd>F4</kbd> Game options</li>
-        <li><kbd>F5</kbd> Quick save</li>
-        <li><kbd>F6</kbd> Quick load</li>
-        <li><kbd>F10</kbd> Quit game</li>
-        <li><kbd>M</kbd> Toggle mini map</li>
-        <li><kbd>F</kbd> Toggle fullscreen</li>
-        <li><kbd>Mouse wheel</kbd> Scroll upper belt inventory</li>
-        <li class="nav">
-          <span>Scroll coat inventory</span>
-          <span class="combo">
-            <kbd>↑</kbd><kbd>↓</kbd><kbd>Page Up</kbd><kbd>Page Down</kbd><kbd>Home</kbd><kbd>End</kbd><kbd>Mouse wheel</kbd>
-          </span>
-        </li>
-      </ul>
+
+      <div class="controls">
+        <button type="button" class="chrome-btn" id="how-to-play-btn">How to play</button>
+        <button type="button" class="chrome-btn" id="shortcuts-btn">Show keyboard shortcuts</button>
+      </div>
+
+      <footer class="site-footer">
+        Reverse engineered by
+        <a href="https://github.com/nprocakprocak" rel="noopener noreferrer" target="_blank">Norbert Procak</a>
+      </footer>
     </div>
-    <div id="how-dev" class="how" hidden>
-      <p>
-        Game files were not found under JO_GAME_DIR. JO_GAME_DIR is an environment variable: set it to the folder that
-        contains the game files, then start the dev server again. You can also load a ZIP of the game directory. Pack
-        that directory as it is: the assets may sit in a subfolder. The executable is not required.
-      </p>
+
+    <div class="modal-backdrop" id="how-to-play-modal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="how-to-play-title">
+        <button type="button" class="modal-close" data-close-modal aria-label="Close">×</button>
+        <h2 id="how-to-play-title">How to play</h2>
+        <div class="modal-copy">
+          <p>
+            You must own the original game. For example:
+          </p>
+          <ul>
+            <li>
+              buy it on 
+              <a
+                href="https://store.steampowered.com/app/253960/Jack_Orlando_Directors_Cut/"
+                rel="noopener noreferrer"
+                target="_blank"
+              >Steam</a>
+            </li>
+            <li>
+              or download 
+              <a
+                href="https://archive.org/details/jackorlandodemo_exe"
+                rel="noopener noreferrer"
+                target="_blank"
+              >demo version</a> 
+              for free
+            </li>
+          </ul>
+          <p>
+            Install the game and pack the directory as a ZIP archive. You can omit the exe file as it is not required.
+            Then drop the ZIP file here.
+          </p>
+          <p>The game will launch in the browser under any operating system.</p>
+          <p id="how-to-play-dev" hidden>
+            Alternatively, you can set the environment variable JO_GAME_DIR to the directory that contains the game
+            files. Then start the dev server again.
+          </p>
+        </div>
+      </div>
     </div>
-    <div id="how-prod" class="how" hidden>
-      <p>
-        Choose a ZIP file containing the game directory. Pack that directory as it is: the assets may sit in a
-        subfolder. The executable is not required.
-      </p>
+
+    <div class="modal-backdrop" id="shortcuts-modal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+        <button type="button" class="modal-close" data-close-modal aria-label="Close">×</button>
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <ul id="keys">
+          <li>
+            <span>Toggle coat inventory</span>
+            <span class="combo"><kbd>F1</kbd><span class="key-or">or</span><kbd>Mouse 3</kbd></span>
+          </li>
+          <li><span>Save game</span><kbd>F2</kbd></li>
+          <li><span>Load game</span><kbd>F3</kbd></li>
+          <li><span>Game options</span><kbd>F4</kbd></li>
+          <li><span>Quick save</span><kbd>F5</kbd></li>
+          <li><span>Quick load</span><kbd>F6</kbd></li>
+          <li><span>Quit game</span><kbd>F10</kbd></li>
+          <li><span>Toggle mini map (night scenes only)</span><kbd>M</kbd></li>
+          <li><span>Toggle fullscreen</span><kbd>F</kbd></li>
+          <li><span>Scroll upper belt inventory</span><kbd>Mouse wheel</kbd></li>
+          <li class="nav">
+            <span>Scroll coat inventory</span>
+            <span class="combo">
+              <kbd>↑</kbd><kbd>↓</kbd><kbd>Page Up</kbd><kbd>Page Down</kbd><kbd>Home</kbd><kbd>End</kbd
+              ><kbd>Mouse wheel</kbd>
+            </span>
+          </li>
+        </ul>
+      </div>
     </div>
-    <p id="info" hidden></p>
-    <div id="zip-box" hidden>
-      <input id="zip" type="file" accept=".zip,application/zip" />
-      <p id="zip-progress" hidden><progress max="100" value="0"></progress> <span></span></p>
-    </div>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

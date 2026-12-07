@@ -19,3 +19,7 @@ dist-www/
 *.gif
 *.webp
 *.bmp
+
+# Landing chrome for examples/play (not game art).
+!examples/play/assets/
+!examples/play/assets/**

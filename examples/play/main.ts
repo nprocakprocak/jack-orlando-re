@@ -1,21 +1,24 @@
 // Dev page for the engine.
 //
-// A canvas, a key list beside it, a status line, and — only when the dev server has no game files —
-// a ZIP field. What that ZIP contains: README.md. mountPlayer runs the game.
+// A canvas in the noir frame, chrome dialogs, a status line, and — only when the
+// dev server has no game files — a ZIP drop zone. What that ZIP contains:
+// README.md. mountPlayer runs the game.
 // This file obtains files, hands them to mountPlayer, and binds F.
 //
 // - JO_GAME_DIR, set before `npm run dev`, is served at /game/.
 // - F toggles browser fullscreen (fullscreen.ts). A short Esc stays in the game.
 //   Holding Esc leaves fullscreen. The canvas keeps its aspect.
-// - When that directory has no game files, zip.ts shows #how-dev and the ZIP field.
-// - A production build shows #how-prod instead. That text does not name JO_GAME_DIR.
+// - When that directory has no game files, zip.ts shows the ZIP drop zone.
 // - The query string is read in query.ts.
+// - ui.ts wires the drop zone and the chrome dialogs.
 
 import { httpGameFiles, mountPlayer, type PlayerHandle } from "jack-orlando-browser";
 import type { GameFiles } from "jack-orlando-re";
 import { bindFullscreen } from "./fullscreen";
 import { mountOptionsFromQuery } from "./query";
+import { bindPlayUi } from "./ui";
 import { showZipFallback } from "./zip";
+import "./styles.css";
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -25,7 +28,9 @@ const $ = <T extends HTMLElement>(id: string) => {
 
 const canvas = $<HTMLCanvasElement>("screen");
 const stage = $<HTMLElement>("stage");
-const keys = $<HTMLElement>("keys");
+const zipBox = $<HTMLElement>("zip-box");
+
+bindPlayUi();
 
 // F enters and leaves browser fullscreen. The game still receives the key.
 // A short Esc stays with the game. Holding Esc leaves fullscreen.
@@ -34,10 +39,16 @@ bindFullscreen(stage, canvas);
 let player: PlayerHandle | null = null;
 
 // An empty status is the start screen. The player clears the line only after
-// that screen is up. The key list stays hidden until then, and through a failed load.
+// that screen is up.
 function setInfo(text: string): void {
-  $("info").textContent = text;
-  if (text === "") keys.hidden = false;
+  const info = $("info");
+  info.textContent = text;
+  info.hidden = text === "";
+}
+
+function showGameFrame(): void {
+  document.body.classList.add("has-game");
+  zipBox.hidden = true;
 }
 
 // The dev server answers unknown /game/ URLs with its HTML page. That page
@@ -58,7 +69,7 @@ async function directoryAvailable(): Promise<boolean> {
 // The first call may skip the start screen when the query says so.
 // A call that replaces a session already on screen shows the start screen again.
 async function adopt(files: GameFiles): Promise<void> {
-  keys.hidden = true;
+  showGameFrame();
   const remount = player !== null;
   if (player) {
     await player.stop();
