@@ -114,6 +114,8 @@ export class TouchInput {
    * Write into the shared PlayInput for this frame.
    * `modal`: start / menu / coat / dialog — finger position, normal clicks.
    * `fingerX/Y`: mapped canvas coordinates of the active pointer.
+   * A virtual cursor (verb / held item) keeps its own x/y even while modal, so a
+   * refusal line does not yank the drawn item to the last finger (e.g. near Ok).
    */
   apply(
     input: PlayInput,
@@ -131,22 +133,22 @@ export class TouchInput {
       input.down = true;
       this.confirmPressed = false;
     }
-    if (opts.modal || !this.virtualActive) {
-      input.x = opts.fingerX;
-      input.y = opts.fingerY;
+    if (this.virtualActive) {
+      input.x = this.x;
+      input.y = this.y;
       input.inWindow = true;
-      // pointerdown latches pressed until the host clears it after game.frame —
-      // do not clear it on the per-frame syncTouch(false) call.
-      if (opts.pointerDownEdge) {
-        input.pressed = true;
-        input.down = true;
-      }
       if (!opts.pointerHeld) input.down = false;
       return;
     }
-    input.x = this.x;
-    input.y = this.y;
+    input.x = opts.fingerX;
+    input.y = opts.fingerY;
     input.inWindow = true;
+    // pointerdown latches pressed until the host clears it after game.frame —
+    // do not clear it on the per-frame syncTouch(false) call.
+    if (opts.pointerDownEdge) {
+      input.pressed = true;
+      input.down = true;
+    }
     if (!opts.pointerHeld) input.down = false;
   }
 }

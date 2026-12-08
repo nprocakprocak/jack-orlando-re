@@ -19,6 +19,8 @@ export function toggleCoat(this: GameState): boolean {
     this.waitRelease = true;
     return true;
   }
+  // Closed with an item in hand: cancel the item cursor; the next press opens inventory.
+  if (this.inventory.held) return stowHeldItem.call(this);
   if (this.bar) {
     inv.call(this);
     this.bullet.close();

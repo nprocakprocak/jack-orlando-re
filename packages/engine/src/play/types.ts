@@ -99,7 +99,8 @@ export interface PlayOptions {
   onExit?: (reason: "quit" | "finished" | "death") => void;
   /**
    * Coarse pointer / no mouse: the host drives verbs from outside. Mode 0 (pointer) is not drawn;
-   * the finger tap is the click. The start screen omits the fullscreen hint.
+   * the finger tap is the click. The start screen omits the fullscreen hint. Inventory: no Y-hover
+   * bar open; item pick is tap-release then the virtual item cursor (not press-drag under the finger).
    */
   touchscreen?: boolean;
 }

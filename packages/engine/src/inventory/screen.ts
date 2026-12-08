@@ -27,6 +27,7 @@ import {
   slotOfCell,
 } from "./layout";
 import type { Inventory, Item } from "./model";
+import { armTouchTap, resolveTouchTap, touchTapMoved, type TouchTap } from "./touch-tap";
 
 /** Images of one coat version (`INV_C` civilian / `INV_M` uniform; strips A_UP2/A_DN2/OPT2 are the pressed sprites). */
 export interface CoatImages {
@@ -95,9 +96,12 @@ export class CoatScreen {
   cursorMode = 4;
   /** `g_cursorIdle`: 0 over an occupied cell (the hand animates), else 1. The cursor itself is drawn by the host's cursor module. */
   cursorIdle = true;
+  /** Host touchscreen: item pick is tap-release, not press-drag. */
+  touchscreen = false;
   anim: ScrollAnim | null = null;
   private armed = true;
   private pressed: "up" | "down" | "opt" | null = null;
+  private touchTap: TouchTap | null = null;
   private hoverSlot = -1;
   private bg: Surface16 = createSurface(640, 480);
 
@@ -127,6 +131,7 @@ export class CoatScreen {
     this.isOpen = true;
     this.armed = true;
     this.pressed = null;
+    this.touchTap = null;
     this.anim = null;
     this.hoverSlot = -1;
     this.bg = createSurface(640, 480);
@@ -154,6 +159,7 @@ export class CoatScreen {
     this.notice.anim = 0;
     this.notice.slot = 0xffff;
     this.pressed = null;
+    this.touchTap = null;
     this.host.onExit(e);
   }
 
@@ -167,6 +173,7 @@ export class CoatScreen {
   pointerMove(x: number, y: number): void {
     this.mouseX = x;
     this.mouseY = y;
+    if (this.touchTap && touchTapMoved(this.touchTap, x, y)) this.touchTap = null;
   }
 
   /** button: 0 left, 1 middle, 2 right. `ctrl` = Ctrl held. */
@@ -187,8 +194,15 @@ export class CoatScreen {
     if (!this.armed) return;
     const c = cellAt(x, y);
     if (!c) return;
+    const slot = slotOfCell(c.col, c.row, this.viewRow);
+    // Touchscreen empty hand: arm a tap; pull waits for pointerUp without a drag.
+    if (this.touchscreen && !this.inv.held) {
+      this.touchTap = armTouchTap(x, y, slot);
+      return;
+    }
+    this.touchTap = null;
     this.armed = false;
-    this.click(slotOfCell(c.col, c.row, this.viewRow));
+    this.click(slot);
   }
 
   /**
@@ -211,6 +225,15 @@ export class CoatScreen {
     const was = this.pressed;
     this.pressed = null;
     if (was === "opt" && x > 99 && x < 0xfb && y > 0x42 && y < 0x8a) this.exit({ kind: "options" });
+    const tap = this.touchTap;
+    this.touchTap = null;
+    if (!tap || !this.touchscreen || this.inv.held) return;
+    const c = cellAt(x, y);
+    const slot = c ? slotOfCell(c.col, c.row, this.viewRow) : -1;
+    const hit = resolveTouchTap(tap, x, y, slot);
+    if (hit === null) return;
+    this.armed = false;
+    this.click(hit);
   }
 
   private arrowPress(which: "up" | "down"): void {

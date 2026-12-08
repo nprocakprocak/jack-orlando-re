@@ -160,9 +160,49 @@ describe("TopBar: sliding", () => {
     const c = make();
     expect(c.bar.overlays(createSurface(640, 480), 0)).toEqual([]);
   });
+
+  it("touchscreen does not open from the top edge; requestOpen still works", () => {
+    const b = make();
+    b.bar.touchscreen = true;
+    b.bar.frame(at(300, 0), true);
+    expect(b.bar.state).toBe("closed");
+    b.bar.requestOpen();
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+  });
+
+  it("touchscreen away tap below the strip closes a stay-open bar", () => {
+    const b = make();
+    b.bar.touchscreen = true;
+    b.bar.requestOpen();
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+    // Arm with a real held pointer, then tap away.
+    b.bar.frame(at(300, 200, { down: true, pressed: true }), true);
+    expect(b.bar.state).toBe("closing");
+  });
 });
 
 describe("TopBar: items", () => {
+  it("touchscreen picks on tap-release and ignores a drag off the slot", () => {
+    const b = make();
+    b.bar.touchscreen = true;
+    b.inv.add("A.BM", item());
+    b.bar.requestOpen();
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 20), true);
+    const x = slotX(b, 0);
+    // Drag: press on the item, move away — must not pull.
+    b.bar.frame(at(x, SY, { down: true, pressed: true }), true);
+    b.bar.frame(at(x + 40, SY, { down: true }), true);
+    b.bar.frame(at(x + 40, SY), true);
+    expect(b.inv.held).toBeNull();
+    // Tap: press and release on the same slot.
+    b.bar.frame(at(x, SY, { down: true, pressed: true }), true);
+    b.bar.frame(at(x, SY), true);
+    expect(b.inv.held?.name).toBe("A.BM");
+    expect(b.bar.cursorMode).toBe(5);
+  });
+
   it("takes an item out of a slot (the slot is empty, the cursor holds it, mode 5) and puts it into another empty slot only in the drop zone", () => {
     const b = make();
     b.inv.add("A.BM", item());

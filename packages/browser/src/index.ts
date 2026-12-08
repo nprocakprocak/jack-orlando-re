@@ -339,9 +339,13 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (startScreen || menuInput() || intro || launchFx || wipeFx) return true;
     if (!game) return true;
     const ui = game.touchUi();
+    // Coat/bar chrome uses the finger; a held item uses the virtual cursor (even while inventory stays open).
+    const inventoryFinger = ui.coatOpen && !ui.held;
+    // A spoken line is modal only without a virtual tool — otherwise the item/verb cursor would jump to the finger.
+    const talkingFinger = ui.talking && !touch.virtualActive;
     return (
-      ui.coatOpen ||
-      ui.talking ||
+      inventoryFinger ||
+      talkingFinger ||
       game.menuOpen ||
       !!game.slotUi ||
       !!game.verbWindow ||
@@ -354,7 +358,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (!touch) return;
     if (game) {
       const ui = game.touchUi();
-      touch.setItemCursor(ui.held && !ui.coatOpen);
+      touch.setItemCursor(ui.held);
     }
     touch.apply(input, {
       modal: touchModal(),
@@ -368,7 +372,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   function emitTouchUi(): void {
     if (!touch || !game) return;
     const ui = game.touchUi();
-    touch.setItemCursor(ui.held && !ui.coatOpen);
+    touch.setItemCursor(ui.held);
     if (ui.usable !== lastTouchUsable) {
       lastTouchUsable = ui.usable;
       touchUsableCb?.(ui.usable);
@@ -384,17 +388,15 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (!touch || stopped) return;
     const ui = game?.touchUi();
     if (tool === "coat") {
-      // Always toggle from live game state (aria can drift after an auto-close).
+      // Open / close / stow-held comes from live game state (aria can drift after an auto-close).
       game?.toggleCoat();
-      touch.setTool(game?.touchUi().coatOpen ? "coat" : "none");
+      const after = game?.touchUi();
+      touch.setTool(after?.coatOpen || after?.held ? "coat" : "none");
       return;
     }
-    if (touch.tool === "coat" || ui?.coatOpen) {
-      if (ui?.held) game?.stowHeldItem();
-      else if (ui?.coatOpen) game?.toggleCoat();
-    } else if (ui?.held) {
-      game?.stowHeldItem();
-    }
+    // Leaving for a verb (or none): close inventory, then drop a held item cursor.
+    if (ui?.coatOpen) game?.toggleCoat();
+    if (game?.touchUi()?.held) game.stowHeldItem();
     touch.setTool(tool);
     touch.setItemCursor(false);
     if (tool in TOUCH_VERB) game?.setDebugVerb(TOUCH_VERB[tool as keyof typeof TOUCH_VERB]);

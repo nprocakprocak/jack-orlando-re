@@ -1,28 +1,21 @@
 import type { Font } from "../formats/fnt";
 import { ANIM_ROLLUP, NoticeStrip } from "../keys/notice";
-import { blitCopy, createSurface, strideOf, type Surface16 } from "../render/surface";
-import type { Inventory, Item } from "./model";
+import type { Surface16 } from "../render/surface";
+import type { Inventory } from "./model";
 import {
   BAR_CLOSE_Y,
   BAR_HIDDEN_Y,
   BAR_OPEN_Y,
   BAR_SHOWN_Y,
   BAR_SLIDE,
-  BELKA_W,
   DROP_BOX,
   END_VISIBLE,
-  ITEM_CX,
-  ITEM_CY,
   LEFT_BOX,
   NOTICE_Y_BAR,
   OPTIONS_BOX,
   RIGHT_BOX,
   SLOT_W,
   STRIP_BOX,
-  STRIP_DY,
-  STRIP_H,
-  STRIP_W,
-  STRIP_X,
   inside,
   type BarInput,
   type BarOverlay,
@@ -30,19 +23,10 @@ import {
   type TopBarHost,
   type TopBarImages,
 } from "./topbar";
+import { barOverlays, stripImage as buildStrip } from "./topbar-draw";
+import { armTouchTap, resolveTouchTap, touchTapMoved, type TouchTap } from "./touch-tap";
 
 const UNKNOWN_NAME = Uint8Array.from("???", (c) => c.charCodeAt(0));
-
-/** Pressed OPTGR / arrows: panel already shows released; align −1,+3 then press +1,+1 (2026-11-10). */
-const PRESSED_ALIGN = { dx: -1, dy: 3 };
-const PRESS = { dx: 1, dy: 1 };
-const at = (x: number, y: number) => ({
-  x: x + PRESSED_ALIGN.dx + PRESS.dx,
-  y: y + PRESSED_ALIGN.dy + PRESS.dy,
-});
-const OPTIONS_LIT = at(0xc, 0x13);
-const LEFT_PRESSED = at(0x96, 10);
-const RIGHT_PRESSED = at(0x251, 10);
 
 export class TopBar {
   state: BarState = "closed";
@@ -56,6 +40,8 @@ export class TopBar {
   cursorMode = 0;
   /** `g_cursorIdle`: false over an occupied slot */
   cursorIdle = true;
+  /** Host touchscreen: no Y-hover open; item pick is tap-release, not press-drag. */
+  touchscreen = false;
   readonly notice = new NoticeStrip();
   mouseX = 0;
   mouseY = 0;
@@ -64,6 +50,7 @@ export class TopBar {
   /** Touch coat open: ignore y-close until `closeNow`; clicks wait for a real held pointer. */
   private stayOpen = false;
   private stayArmed = false;
+  private touchTap: TouchTap | null = null;
   private macroName: string | null = null;
   private scrollDir: -1 | 0 | 1 = 0;
   private scrollSpeed = 4;
@@ -116,7 +103,16 @@ export class TopBar {
     if (input.y > 8) this.needLeave = false;
     switch (this.state) {
       case "closed":
-        if (free && !this.exclusive && !this.needLeave && input.inWindow && input.y <= BAR_OPEN_Y) this.begin();
+        if (
+          free &&
+          !this.exclusive &&
+          !this.needLeave &&
+          !this.touchscreen &&
+          input.inWindow &&
+          input.y <= BAR_OPEN_Y
+        ) {
+          this.begin();
+        }
         return;
       case "opening":
         this.slide(BAR_SLIDE);
@@ -140,6 +136,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
+    this.touchTap = null;
     this.armed = false;
     this.cursorMode = this.inv.held ? 5 : 0;
     this.cursorIdle = true;
@@ -159,6 +156,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
+    this.touchTap = null;
     this.cursorIdle = true;
     if (this.notice.shown) this.notice.anim = ANIM_ROLLUP;
   }
@@ -187,6 +185,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
+    this.touchTap = null;
     this.stayOpen = false;
     this.stayArmed = false;
     this.needLeave = this.mouseY <= 8;
@@ -205,8 +204,12 @@ export class TopBar {
 
   private openFrame(input: BarInput): void {
     const { x, y } = input;
-    if (!this.stayOpen && y > BAR_CLOSE_Y) return this.startClosing();
     if (this.stayOpen && input.down) this.stayArmed = true;
+    if (!this.stayOpen && y > BAR_CLOSE_Y) return this.startClosing();
+    // Touch: a real away tap below the strip closes; Y alone must not (virtual cursor is mid-screen).
+    if (this.stayOpen && this.touchscreen && this.stayArmed && input.pressed && y > BAR_CLOSE_Y) {
+      return this.startClosing();
+    }
     this.scroll(input);
     const inv = this.inv;
     const over = this.scrollDir === 0 ? this.slotAt(x, y) : -1;
@@ -215,7 +218,6 @@ export class TopBar {
     this.cursorIdle = !occupied;
     this.hover(input, over, occupied);
     if (this.stayOpen && !this.stayArmed) return;
-    // the options button: pressed on it, released over it
     if (this.optionsDown && !input.down) {
       this.optionsDown = false;
       if (inside(OPTIONS_BOX, x, y)) {
@@ -233,6 +235,23 @@ export class TopBar {
       if (inside(LEFT_BOX, x, y)) return this.startScroll(1, 8);
       if (inside(RIGHT_BOX, x, y)) return this.startScroll(-1, 8);
     }
+    this.slotPointer(input, over);
+  }
+
+  /** Mouse: pick on press. Touchscreen empty hand: pick on tap-release (drag does not pull). */
+  private slotPointer(input: BarInput, over: number): void {
+    const { x, y } = input;
+    if (this.touchscreen && !this.inv.held) {
+      if (input.pressed && this.armed && over >= 0) this.touchTap = armTouchTap(x, y, over);
+      else if (input.down && this.touchTap && touchTapMoved(this.touchTap, x, y)) this.touchTap = null;
+      else if (!input.down && this.touchTap) {
+        const slot = resolveTouchTap(this.touchTap, x, y, over);
+        this.touchTap = null;
+        if (slot !== null && this.armed) this.click(slot, x, y);
+      }
+      return;
+    }
+    this.touchTap = null;
     if (input.pressed && this.armed) this.click(over, x, y);
   }
 
@@ -253,6 +272,7 @@ export class TopBar {
   private startScroll(dir: 1 | -1, speed: number): void {
     this.scrollDir = dir;
     this.scrollSpeed = speed;
+    this.touchTap = null;
     this.dropNotice();
   }
 
@@ -326,68 +346,32 @@ export class TopBar {
 
   /** The strip window (`STRIP_W × 48`): `BELKA.BM` repeated, the items of the region at their positions. */
   stripImage(): Surface16 {
-    const out = createSurface(STRIP_W, STRIP_H);
-    const belka = this.images.strip;
-    // BELKA is 18 slots wide; the strip is shifted by `offset`, the picture repeats
-    for (let dx = 0; dx < STRIP_W;) {
-      const src = (((dx - this.offset) % BELKA_W) + BELKA_W) % BELKA_W;
-      const w = Math.min(STRIP_W - dx, belka.width - src);
-      blitCopy(belka, src, 0, w, Math.min(belka.height, STRIP_H), out, dx, 0);
-      dx += w;
-    }
     const [first] = this.inv.region();
-    for (let i = 0; i < this.positions; i++) {
-      const item = this.inv.slots[first + i];
-      if (!item) continue;
-      const cx = i * SLOT_W + ITEM_CX + this.offset;
-      if (cx < -64 || cx > STRIP_W + 64) continue;
-      drawItem(out, item, cx, ITEM_CY);
-    }
-    return out;
+    return buildStrip(this.images, this.offset, this.positions, first, this.inv.slots);
   }
 
   /** The bar's pictures at the current height (empty while closed), then the item-name strip over the scene. */
   overlays(scene: Surface16, scrollX: number): BarOverlay[] {
     if (this.state === "closed") return [];
-    const im = this.images;
-    const y = this.y;
-    const lit = this.optionsDown && inside(OPTIONS_BOX, this.mouseX, this.mouseY);
-    const out: BarOverlay[] = [{ x: 0, y, image: im.panel }];
-    if (lit) out.push({ x: OPTIONS_LIT.x, y: OPTIONS_LIT.y, image: im.options });
-    if (this.scrollDir > 0) out.push({ x: LEFT_PRESSED.x, y: LEFT_PRESSED.y, image: im.left });
-    if (this.scrollDir < 0) out.push({ x: RIGHT_PRESSED.x, y: RIGHT_PRESSED.y, image: im.right });
-    out.push({ x: STRIP_X, y: y + STRIP_DY, image: this.stripImage() });
     const pic = this.notice.picture(scene, scrollX);
-    if (pic) out.push({ x: this.notice.x(scrollX) - scrollX, y: this.notice.y, image: pic });
-    return out;
+    return barOverlays({
+      images: this.images,
+      y: this.y,
+      optionsDown: this.optionsDown,
+      mouseX: this.mouseX,
+      mouseY: this.mouseY,
+      scrollDir: this.scrollDir,
+      strip: this.stripImage(),
+      notice: pic ? { x: this.notice.x(scrollX) - scrollX, y: this.notice.y, image: pic } : null,
+    });
   }
 
   /**
-   * `RAMKA.BM` at `(mouseX − 0x18, mouseY − 0x14)` (Game_Run, l. 779–788): drawn only while an item is in hand and
-   * `g_cursorIdle == 0` (the item cursor is over something it can be used on — a sprite pixel or an area with the
-   * `<item>-<name>` macro), the bar, the answer menu, a caption and the bullet menu are all closed. `active` = the caller's
-   * verdict on all of those except the item; elsewhere the frame is parked off screen (`(0, 500)`).
+   * `RAMKA.BM` at `(mouseX − 0x18, mouseY − 0x14)`: drawn only while an item is in hand and the cursor is over a
+   * usable target. `active` is the caller's verdict on the other gates; elsewhere the frame is parked off screen.
    */
   frameOverlay(x: number, y: number, active = true): BarOverlay | null {
     if (!this.inv.held || !active) return null;
     return { x: x - 0x18, y: y - 0x14, image: this.images.frame };
-  }
-}
-
-/** The item centred on (cx, cy) of the strip, clipped to it; [hypothesis] no shadow (the coat's `Item_BuildShadowImage` is not known for the bar). */
-function drawItem(dst: Surface16, item: Item, cx: number, cy: number): void {
-  const { width: w, height: h } = item.image;
-  const x0 = cx - (w >> 1);
-  const y0 = cy - (h >> 1);
-  const ss = strideOf(item.image);
-  for (let sy = 0; sy < h; sy++) {
-    const py = y0 + sy;
-    if (py < 0 || py >= dst.height) continue;
-    for (let sx = 0; sx < w; sx++) {
-      const px = x0 + sx;
-      if (px < 0 || px >= dst.width) continue;
-      const v = item.image.pixels[sy * ss + sx];
-      if (v) dst.pixels[py * dst.width + px] = v;
-    }
   }
 }

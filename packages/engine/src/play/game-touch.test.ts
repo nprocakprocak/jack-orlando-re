@@ -131,7 +131,7 @@ describe("play: touch inventory helpers", () => {
         },
       },
       bullet: { close: () => undefined },
-      inventory: { marzeczy: 1 },
+      inventory: { held: null, marzeczy: 1 },
       vars: { has: () => false, get: () => 0 },
       waitRelease: false,
       armed: true,
@@ -140,6 +140,60 @@ describe("play: touch inventory helpers", () => {
     expect(openReq).toBe(true);
     expect((g as unknown as { waitRelease: boolean }).waitRelease).toBe(true);
     expect((g as unknown as { armed: boolean }).armed).toBe(false);
+  });
+
+  it("toggleCoat with inventory closed and an item held stows instead of opening", () => {
+    const put: string[] = [];
+    const inventory = {
+      held: { name: "KEY.BM" } as { name: string } | null,
+      marzeczy: 1,
+      putBack: () => {
+        put.push("back");
+        inventory.held = null;
+        return 0;
+      },
+    };
+    const g = Object.create(PlayGame.prototype) as PlayGame;
+    Object.assign(g, {
+      phase: "playing",
+      coat: { isOpen: false },
+      bar: null,
+      inventory,
+      cursor: { mode: 5 },
+      verbMode: 1,
+      vars: { has: () => false, get: () => 0 },
+    });
+    expect(g.toggleCoat()).toBe(true);
+    expect(put).toEqual(["back"]);
+    expect(inventory.held).toBeNull();
+    expect(g.cursor.mode).toBe(0);
+  });
+
+  it("toggleCoat closes an open bar while keeping a held item for the next press to stow", () => {
+    const inventory = { held: { name: "KEY.BM" }, marzeczy: 1 };
+    let closed = false;
+    const g = Object.create(PlayGame.prototype) as PlayGame;
+    Object.assign(g, {
+      phase: "playing",
+      coat: null,
+      bar: {
+        isOpen: true,
+        closeNow: () => {
+          closed = true;
+          (g as unknown as { bar: { isOpen: boolean } }).bar.isOpen = false;
+        },
+      },
+      inventory,
+      cursor: { mode: 5 },
+      verbMode: 0,
+      armed: true,
+      talkArmed: true,
+      waitRelease: false,
+    });
+    expect(g.toggleCoat()).toBe(true);
+    expect(closed).toBe(true);
+    expect(inventory.held).toEqual({ name: "KEY.BM" });
+    expect(g.cursor.mode).toBe(5);
   });
 
   it("toggleMiniMap closes with keyUp so waitClose does not stick", () => {

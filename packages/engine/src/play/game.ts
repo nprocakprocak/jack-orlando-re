@@ -232,7 +232,6 @@ export class PlayGame {
   private readonly wheelSum = new WheelAccumulator();
   /** `[macro]` of a TAKE (case 0x21): set by TAKE, cleared at the next step of that macro - about one frame. */
   private takeFlag = false;
-
   private constructor(
     private readonly files: GameFiles,
     private readonly resource: Pak,
@@ -268,7 +267,6 @@ export class PlayGame {
     });
     this.retain();
   }
-
   static async create(files: GameFiles, opts: PlayOptions = {}): Promise<PlayGame> {
     const [resource, global] = await Promise.all([files.read("Resource/RESOURCE.PAK"), files.read("Global.pak")]).then((b) =>
       b.map((x) => new Pak(x)),
@@ -294,8 +292,12 @@ export class PlayGame {
       const coatAssets = loadCoatAssets(global, resource);
       game.noticeFont = coatAssets.font;
       game.coat = new CoatScreen(game.inventory, coatAssets, inventoryBody.coatHost.call(game as unknown as GameState));
+      game.coat.touchscreen = !!playOpts.touchscreen;
       game.miniMap = new MiniMapScreen({ onExit: () => keysBody.onMiniMapExit.call(game as unknown as GameState) });
-      if (opts.inventory === "bar") game.bar = new TopBar(game.inventory, loadTopBarAssets(resource), coatAssets.font, inventoryBody.barHost.call(game as unknown as GameState));
+      if (opts.inventory === "bar") {
+        (game.bar = new TopBar(game.inventory, loadTopBarAssets(resource), coatAssets.font, inventoryBody.barHost.call(game as unknown as GameState))).touchscreen =
+          !!playOpts.touchscreen;
+      }
       if (withMenu) {
         game.menuAssets = loadMenuAssets(resource);
         game.menu = new GuiMenu({
@@ -313,22 +315,18 @@ export class PlayGame {
     await game.enter(opts.start ?? "SC001");
     return game;
   }
-
   get menuOpen(): boolean {
     return !!this.menu?.isOpen;
   }
-
   /** "Show the bullet" (`BulletOnOff`, g_cfgBulletMenu): right button opens the bullet menu (true) or the verb menu - read by. */
   get showBullet(): boolean {
     return this.settings.showBullet !== 0;
   }
-
   /** `g_sceneSaveable`: 1 at the start of a scene, `SAVEABLE n`, and 0 for SC000C / SC002 / SC005B while LAST is 0 */
   get sceneSaveable(): boolean {
     if (!this.host?.saveable) return false;
     return !this.hardNoSave;
   }
-
   /** `g_jackUniform`: the version of the coat (INV_C / INV_M) */
   private get uniform(): boolean {
     return this.dialog ? this.dialog.jackUniform : this.jackUniform;

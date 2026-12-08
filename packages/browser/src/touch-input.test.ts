@@ -81,7 +81,7 @@ describe("TouchInput", () => {
     expect(i.pressed).toBe(false);
   });
 
-  it("confirm still latches a press while the host is modal (talk skip)", () => {
+  it("confirm latches a press at the virtual cursor while the host is modal (talk skip)", () => {
     const t = new TouchInput();
     t.setTool("look");
     t.x = 100;
@@ -96,8 +96,26 @@ describe("TouchInput", () => {
       pointerHeld: false,
     });
     expect(i.pressed).toBe(true);
-    expect(i.x).toBe(40);
-    expect(i.y).toBe(50);
+    // Finger coords must not move the verb / item cursor during a spoken line.
+    expect(i.x).toBe(100);
+    expect(i.y).toBe(150);
+  });
+
+  it("held item cursor stays put while modal even if the finger is elsewhere", () => {
+    const t = new TouchInput();
+    t.setItemCursor(true);
+    t.x = 220;
+    t.y = 180;
+    const i = input();
+    t.apply(i, {
+      modal: true,
+      fingerX: 600,
+      fingerY: 450,
+      pointerDownEdge: false,
+      pointerHeld: false,
+    });
+    expect(i.x).toBe(220);
+    expect(i.y).toBe(180);
   });
 
   it("keeps a latched press across a non-edge sync so the game frame can see it", () => {
@@ -150,5 +168,24 @@ describe("TouchInput", () => {
     t.setItemCursor(false);
     t.setItemCursor(true);
     expect(t.x).toBe(320);
+  });
+
+  it("item cursor stays virtual while the coat tool is selected", () => {
+    const t = new TouchInput();
+    t.setTool("coat");
+    t.setItemCursor(true);
+    t.pointerDown(200, 200);
+    t.pointerMove(200 + 30, 200 + 20);
+    t.pointerUp();
+    const i = input();
+    t.apply(i, {
+      modal: false,
+      fingerX: 10,
+      fingerY: 10,
+      pointerDownEdge: false,
+      pointerHeld: false,
+    });
+    expect(i.x).toBe(350);
+    expect(i.y).toBe(260);
   });
 });
