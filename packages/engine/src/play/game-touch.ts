@@ -3,7 +3,41 @@
 import { DIK_COAT } from "../inventory";
 import type { GameState } from "./game-state";
 import { deathSequence } from "./game-film";
+import { playerHeld } from "./game-frame";
 import { inv, openCoat } from "./game-inventory";
+import { keyContext } from "./game-keys";
+
+/**
+ * Whether touch may open the coat / bar (same gates as F1 and as `barFrame`'s free flag).
+ * Closing an already open inventory stays allowed.
+ */
+export function canOpenInventory(this: GameState): boolean {
+  if (this.phase !== "playing") return false;
+  // Dialog / spoken line: F1 and the bar stay closed.
+  if (this.dialog?.talking || this.dialog?.menu) return false;
+  if (this.bar) {
+    return (
+      !playerHeld.call(this) &&
+      !this.bullet.open &&
+      !this.notice.shown &&
+      !this.pendingScene &&
+      !this.pendingMovie &&
+      !this.pendingFilm
+    );
+  }
+  // F1 coat branch in keyActions (cursorEnabled is !playerHeld).
+  const c = keyContext.call(this);
+  return (
+    !c.bulletMenuOpen &&
+    !c.facesShown &&
+    c.menuVar &&
+    c.cursorEnabled &&
+    !c.barFlag &&
+    !c.noticeShown &&
+    !c.macroActive &&
+    !c.topBarOpen
+  );
+}
 
 /** Touch host: coat / bar open or close; returns whether the inventory UI changed. */
 export function toggleCoat(this: GameState): boolean {
@@ -20,6 +54,8 @@ export function toggleCoat(this: GameState): boolean {
     this.waitRelease = true;
     return true;
   }
+  // Script lock / dialog: same as F1 — the coat button does nothing.
+  if (!canOpenInventory.call(this)) return false;
   // Closed with an item in hand: cancel the item cursor; the next press opens inventory.
   if (this.inventory.held) return stowHeldItem.call(this);
   if (this.bar) {

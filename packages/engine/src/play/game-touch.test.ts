@@ -103,6 +103,29 @@ describe("play: touch inventory helpers", () => {
     expect(g.touchUi().cursorHidden).toBe(false);
   });
 
+  /** Fields F1 / canOpenInventory need so an open is allowed. */
+  function openAllowed(over: Record<string, unknown> = {}) {
+    return {
+      phase: "playing",
+      dialog: null,
+      sceneName: "SC001",
+      scrolling: false,
+      takeFlag: false,
+      captionHidden: false,
+      optionsRequest: false,
+      coatRequest: false,
+      jackPlaced: false,
+      notice: { shown: false },
+      pendingScene: null,
+      pendingMovie: null,
+      pendingFilm: null,
+      interpreter: { playerLocked: () => false, macros: [], program: { commands: [] } },
+      vars: { has: () => false, get: (k: string) => (k === "MENU" ? 1 : 0) },
+      bullet: { open: false, close: () => undefined },
+      ...over,
+    };
+  }
+
   it("toggleCoat closes an open coat via F1", () => {
     const keys: number[] = [];
     const coat = {
@@ -128,22 +151,20 @@ describe("play: touch inventory helpers", () => {
       },
     };
     const g = Object.create(PlayGame.prototype) as PlayGame;
-    Object.assign(g, {
-      phase: "playing",
-      coat,
-      bar: null,
-      dialog: null,
-      jackUniform: false,
-      inventory: { marzeczy: 1 },
-      vars: { has: () => false, get: () => 0 },
-      bullet: { close: () => undefined },
-      audio: { pauseEffects: () => undefined },
-      cursor: { mode: 0, inWindow: false },
-      lastInput: { down: false, right: false, middle: false },
-      coatRequest: false,
-      coatLeftDown: false,
-      coatWait: false,
-    });
+    Object.assign(
+      g,
+      openAllowed({
+        coat,
+        bar: null,
+        jackUniform: false,
+        inventory: { marzeczy: 1, held: null },
+        audio: { pauseEffects: () => undefined },
+        cursor: { mode: 0, inWindow: false },
+        lastInput: { down: false, right: false, middle: false },
+        coatLeftDown: false,
+        coatWait: false,
+      }),
+    );
     expect(g.toggleCoat()).toBe(true);
     expect(coat.isOpen).toBe(true);
     expect((g as unknown as { coatWait: boolean }).coatWait).toBe(true);
@@ -152,21 +173,21 @@ describe("play: touch inventory helpers", () => {
   it("toggleCoat opens the bar via requestOpen and waits for button release", () => {
     let openReq = false;
     const g = Object.create(PlayGame.prototype) as PlayGame;
-    Object.assign(g, {
-      phase: "playing",
-      coat: null,
-      bar: {
-        isOpen: false,
-        requestOpen: () => {
-          openReq = true;
+    Object.assign(
+      g,
+      openAllowed({
+        coat: null,
+        bar: {
+          isOpen: false,
+          requestOpen: () => {
+            openReq = true;
+          },
         },
-      },
-      bullet: { close: () => undefined },
-      inventory: { held: null, marzeczy: 1 },
-      vars: { has: () => false, get: () => 0 },
-      waitRelease: false,
-      armed: true,
-    });
+        inventory: { held: null, marzeczy: 1 },
+        waitRelease: false,
+        armed: true,
+      }),
+    );
     expect(g.toggleCoat()).toBe(true);
     expect(openReq).toBe(true);
     expect((g as unknown as { waitRelease: boolean }).waitRelease).toBe(true);
@@ -185,19 +206,67 @@ describe("play: touch inventory helpers", () => {
       },
     };
     const g = Object.create(PlayGame.prototype) as PlayGame;
-    Object.assign(g, {
-      phase: "playing",
-      coat: { isOpen: false },
-      bar: null,
-      inventory,
-      cursor: { mode: 5 },
-      verbMode: 1,
-      vars: { has: () => false, get: () => 0 },
-    });
+    Object.assign(
+      g,
+      openAllowed({
+        coat: { isOpen: false },
+        bar: null,
+        inventory,
+        cursor: { mode: 5 },
+        verbMode: 1,
+      }),
+    );
     expect(g.toggleCoat()).toBe(true);
     expect(put).toEqual(["back"]);
     expect(inventory.held).toBeNull();
     expect(g.cursor.mode).toBe(0);
+  });
+
+  it("toggleCoat does not open coat or bar while a script lock or dialog blocks F1", () => {
+    const coat = {
+      isOpen: false,
+      open: () => {
+        coat.isOpen = true;
+      },
+    };
+    const locked = Object.create(PlayGame.prototype) as PlayGame;
+    Object.assign(
+      locked,
+      openAllowed({
+        coat,
+        bar: null,
+        inventory: { held: null, marzeczy: 1 },
+        audio: { pauseEffects: () => undefined },
+        cursor: { mode: 0, inWindow: false },
+        lastInput: { down: false, right: false, middle: false },
+        coatLeftDown: false,
+        coatWait: false,
+        interpreter: { playerLocked: () => true, macros: [], program: { commands: [] } },
+      }),
+    );
+    expect(locked.toggleCoat()).toBe(false);
+    expect(coat.isOpen).toBe(false);
+
+    let openReq = false;
+    const dialog = Object.create(PlayGame.prototype) as PlayGame;
+    Object.assign(
+      dialog,
+      openAllowed({
+        coat: null,
+        bar: {
+          isOpen: false,
+          requestOpen: () => {
+            openReq = true;
+          },
+        },
+        inventory: { held: null, marzeczy: 1 },
+        dialog: { talking: true, menu: null },
+        waitRelease: false,
+        armed: true,
+      }),
+    );
+    expect(dialog.toggleCoat()).toBe(false);
+    expect(openReq).toBe(false);
   });
 
   it("toggleCoat closes an open bar while keeping a held item for the next press to stow", () => {

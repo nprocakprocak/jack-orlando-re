@@ -411,9 +411,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     const ui = game?.touchUi();
     if (tool === "coat") {
       // Open / close / stow-held comes from live game state (aria can drift after an auto-close).
-      game?.toggleCoat();
-      const after = game?.touchUi();
-      touch.setTool(after?.coatOpen || after?.held ? "coat" : "none");
+      // A blocked open (script lock / dialog) is a no-op — keep the current verb tool.
+      if (!game?.toggleCoat()) return;
+      const after = game.touchUi();
+      touch.setTool(after.coatOpen || after.held ? "coat" : "none");
       return;
     }
     // Leaving for a verb (or none): close inventory, then drop a held item cursor.
