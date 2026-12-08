@@ -1,0 +1,63 @@
+// Touch host helpers: coat toggle, stow the held item, usable-cursor snapshot.
+
+import { DIK_COAT } from "../inventory";
+import type { GameState } from "./game-state";
+import { inv, openCoat } from "./game-inventory";
+
+/** Touch host: coat / bar open or close; returns whether the inventory UI changed. */
+export function toggleCoat(this: GameState): boolean {
+  if (this.phase !== "playing") return false;
+  if (this.coat?.isOpen) {
+    this.coat.keyDown(DIK_COAT.F1);
+    return true;
+  }
+  if (this.bar?.isOpen) {
+    this.bar.closeNow();
+    this.cursor.mode = this.inventory.held ? 5 : this.verbMode;
+    this.armed = false;
+    this.talkArmed = false;
+    this.waitRelease = true;
+    return true;
+  }
+  if (this.bar) {
+    inv.call(this);
+    this.bullet.close();
+    this.bar.requestOpen();
+    // Swallow any leftover press so openFrame does not treat it as Options / a slot click.
+    this.waitRelease = true;
+    this.armed = false;
+    return true;
+  }
+  if (!openCoat.call(this)) return false;
+  // Touch HTML open: lastInput.down is usually already false, so force one swallowed frame.
+  this.coatWait = true;
+  return true;
+}
+
+/** Touch host: put the held item back into the coat and return to the pointer verb. */
+export function stowHeldItem(this: GameState): boolean {
+  if (!this.inventory.held) return false;
+  inv.call(this).putBack();
+  this.cursor.mode = this.verbMode = 0;
+  return true;
+}
+
+/** Snapshot for the touch Ok button and the coat tool state. */
+export function touchUi(this: GameState): {
+  usable: boolean;
+  mode: number;
+  coatOpen: boolean;
+  held: boolean;
+  talking: boolean;
+} {
+  const mode = this.cursor.mode;
+  const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
+  return {
+    // Ok is also the talk-skip control while a line is spoken (cursor often idle then).
+    usable: (!this.cursor.idle && mode !== 0) || talking,
+    mode,
+    coatOpen: !!(this.coat?.isOpen || this.bar?.isOpen),
+    held: !!this.inventory.held,
+    talking,
+  };
+}

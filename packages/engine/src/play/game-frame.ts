@@ -93,18 +93,20 @@ export function playerHeld(this: GameState): boolean {
 /** One game frame: cursor, clicks, one command of every active macro, scene changes. */
 export function frame(this: GameState, rawInput: PlayInput): void {
   if (this.waitRelease) {
-    // after the coat / the verb window the original waits until every button is up: no click reaches the scene before
-    if (!rawInput.down && !rawInput.right && !rawInput.middle) this.waitRelease = false;
-    else
-      rawInput = {
-        ...rawInput,
-        pressed: false,
-        down: false,
-        right: false,
-        middle: false,
-        rightPressed: false,
-        middlePressed: false,
-      };
+    // Swallow clicks until every button is up. Always strip this frame — a latched
+    // `pressed` with `down` already false (touch HTML open, or pointerup before the
+    // next frame) must not hit Options / CLOSE_X / the scene on the release frame.
+    const held = !!(rawInput.down || rawInput.right || rawInput.middle);
+    rawInput = {
+      ...rawInput,
+      pressed: false,
+      down: false,
+      right: false,
+      middle: false,
+      rightPressed: false,
+      middlePressed: false,
+    };
+    if (!held) this.waitRelease = false;
   }
   this.lastInput = rawInput;
   if (this.phase !== "playing" || !this.scene || !this.interpreter) return;

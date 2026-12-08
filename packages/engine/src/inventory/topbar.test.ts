@@ -107,6 +107,36 @@ describe("TopBar: sliding", () => {
     expect(b.bar.state).toBe("closed");
   });
 
+  it("requestOpen stays open with the pointer mid-screen until closeNow", () => {
+    const b = make();
+    b.bar.requestOpen();
+    expect(b.bar.state).toBe("opening");
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+    b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+    // Latched press over Options without a held pointer must not close a touch-opened bar.
+    b.bar.frame(at(50, 30, { pressed: true, down: false }), true);
+    b.bar.frame(at(50, 30), true);
+    expect(b.bar.state).toBe("open");
+    expect(b.log.options).toBe(0);
+    b.bar.closeNow();
+    expect(b.bar.state).toBe("closed");
+  });
+
+  it("requestOpen reverses a closing slide and keeps stay-open", () => {
+    const b = make();
+    openBar(b);
+    b.bar.frame(at(300, 0x5b), true);
+    expect(b.bar.state).toBe("closing");
+    b.bar.requestOpen();
+    expect(b.bar.state).toBe("opening");
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+    b.bar.frame(at(300, 200), true);
+    expect(b.bar.state).toBe("open");
+  });
+
   it("mouse below row 0x5a closes it: it rolls back 6 px per frame and needs the pointer to leave the top edge before it opens again", () => {
     const b = make();
     openBar(b);

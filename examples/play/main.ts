@@ -16,7 +16,7 @@ import { httpGameFiles, mountPlayer, type PlayerHandle } from "jack-orlando-brow
 import type { GameFiles } from "jack-orlando-re";
 import { bindFullscreen } from "./fullscreen";
 import { mountOptionsFromQuery } from "./query";
-import { bindPlayUi } from "./ui";
+import { bindPlayUi, bindTouchPlayer, isTouchscreen } from "./ui";
 import { showZipFallback } from "./zip";
 import "./styles.css";
 
@@ -79,8 +79,10 @@ async function adopt(files: GameFiles): Promise<void> {
     canvas,
     files,
     onStatus: setInfo,
+    touchscreen: isTouchscreen(),
     ...mountOptionsFromQuery(location.search, remount),
   });
+  bindTouchPlayer(player);
 }
 
 if (await directoryAvailable()) void adopt(httpGameFiles("/game/"));

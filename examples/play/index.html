@@ -41,18 +41,26 @@
       </div>
 
       <div class="tool-palette" role="group" aria-label="In-game tools">
+        <button class="tool-toggle tool-label" type="button" data-touch-action="fullscreen" aria-label="Fullscreen" title="Fullscreen">
+          F
+        </button>
+        <button class="tool-toggle tool-label" type="button" data-touch-action="map" aria-label="Mini map" title="Mini map">
+          M
+        </button>
         <button
           class="tool-toggle"
           type="button"
-          aria-label="Use cursor"
+          data-touch-tool="coat"
+          aria-label="Coat"
           aria-pressed="false"
-          title="Use cursor"
+          title="Coat"
         >
           <img src="./assets/icons/detective.png" alt="" width="29" height="29" />
         </button>
         <button
           class="tool-toggle"
           type="button"
+          data-touch-tool="look"
           aria-label="Look"
           aria-pressed="false"
           title="Look"
@@ -62,6 +70,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-touch-tool="take"
           aria-label="Take"
           aria-pressed="false"
           title="Take"
@@ -71,6 +80,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-touch-tool="shoot"
           aria-label="Use the Colt"
           aria-pressed="false"
           title="Use the Colt"
@@ -80,12 +90,14 @@
         <button
           class="tool-toggle"
           type="button"
+          data-touch-tool="hit"
           aria-label="Fight"
           aria-pressed="false"
           title="Fight"
         >
           <img src="./assets/icons/fist.png" alt="" width="29" height="29" />
         </button>
+        <button class="tool-toggle tool-label" type="button" id="touch-ok" aria-label="Ok" title="Ok" disabled>Ok</button>
       </div>
 
       <div class="controls">

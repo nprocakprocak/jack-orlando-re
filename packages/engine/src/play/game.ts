@@ -1,8 +1,4 @@
-// The game as the original runs it, without DOM: a scene driven by macros, the cursor, clicks,
-// and scene changes. The host feeds time and the mouse and draws what `view()` says.
-// Frame order: load, reset area flags, [PRE] to the end, [INIT], then each frame: cursor/clicks,
-// one command per active macro, and on every 15 ms tick the Game_Run animation steps.
-
+// The game without DOM: macros, cursor, clicks, scene changes. Host feeds time/mouse; `view()` draws. Frame: load, area flags, [PRE]/[INIT]; then cursor/clicks, one command per macro, 15 ms Game_Run steps.
 import * as sceneBody from "./game-scene";
 import * as frameBody from "./game-frame";
 import * as filmBody from "./game-film";
@@ -10,6 +6,7 @@ import * as keysBody from "./game-keys";
 import * as menuBody from "./game-menu";
 import * as saveBody from "./game-save";
 import * as inventoryBody from "./game-inventory";
+import * as touchBody from "./game-touch";
 import * as viewBody from "./game-view";
 import * as dialogBody from "./game-dialog";
 import { allCursorFiles, lensMaskFiles, Cursor, CursorEnable } from "../cursor";
@@ -336,7 +333,6 @@ export class PlayGame {
   private get uniform(): boolean {
     return this.dialog ? this.dialog.jackUniform : this.jackUniform;
   }
-
   /** The group files read these. A reference keeps the private names in use. */
   private retain(): void {
     void [
@@ -355,7 +351,7 @@ export class PlayGame {
       this.captionTimer, this.answerMenuCursor, this.syncMouseVars, this.jackRefuses, this.refusalFrame, this.stepFilm,
       this.beginMovieFade, this.advanceMovieFade, this.stepMovie, this.keyFrame, this.leaveMenu, this.quickSave,
       this.quickLoad, this.fileWindow, this.inv, this.edges, this.resetMenuVar, this.startNoControl, this.openCoat,
-      this.barFrame, this.barOverlays, this.ctrlPoint,
+      this.barFrame, this.barOverlays, this.ctrlPoint, this.toggleCoat, this.stowHeldItem, this.toggleMiniMap, this.touchUi,
     ];
   }
 
@@ -392,7 +388,11 @@ export class PlayGame {
   private edges(input: PlayInput): { right: boolean; middle: boolean } { return inventoryBody.edges.call(this as unknown as GameState, input); }
   private resetMenuVar(): void { return sceneBody.resetMenuVar.call(this as unknown as GameState); }
   private startNoControl(name: string): void { return sceneBody.startNoControl.call(this as unknown as GameState, name); }
-  private openCoat(): boolean { return inventoryBody.openCoat.call(this as unknown as GameState); }
+  openCoat(): boolean { return inventoryBody.openCoat.call(this as unknown as GameState); }
+  toggleCoat(): boolean { return touchBody.toggleCoat.call(this as unknown as GameState); }
+  stowHeldItem(): boolean { return touchBody.stowHeldItem.call(this as unknown as GameState); }
+  toggleMiniMap(): boolean { return keysBody.toggleMiniMap.call(this as unknown as GameState); }
+  touchUi() { return touchBody.touchUi.call(this as unknown as GameState); }
   private barFrame(input: PlayInput): boolean { return inventoryBody.barFrame.call(this as unknown as GameState, input); }
   private barOverlays(sc: ScenePlayer): Overlay[] { return viewBody.barOverlays.call(this as unknown as GameState, sc); }
   private ctrlPoint(point: number): void { return inventoryBody.ctrlPoint.call(this as unknown as GameState, point); }

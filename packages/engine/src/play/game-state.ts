@@ -231,6 +231,10 @@ export interface GameState {
   resetMenuVar(): void;
   startNoControl(name: string): void;
   openCoat(): boolean;
+  toggleCoat(): boolean;
+  stowHeldItem(): boolean;
+  toggleMiniMap(): boolean;
+  touchUi(): { usable: boolean; mode: number; coatOpen: boolean; held: boolean };
   barFrame(input: PlayInput): boolean;
   barOverlays(sc: ScenePlayer): Overlay[];
   ctrlPoint(point: number): void;

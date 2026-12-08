@@ -1,12 +1,23 @@
-// Page chrome: ZIP drop zone, tool toggles, and the dialogs.
+// Page chrome: ZIP drop zone, touch tool palette, and the dialogs.
 //
 // The file input stays #zip so zip.ts can keep listening for change.
 // This module only opens that input and forwards a dropped archive.
 // Keyboard shortcuts live in index.html as #keys and stay visible in their dialog.
 
+import type { PlayerHandle, TouchTool } from "jack-orlando-browser";
+import { toggleFullscreen } from "./fullscreen";
+
+const TOUCH_TOOLS = new Set<TouchTool>(["coat", "look", "take", "hit", "shoot"]);
+
+/** Active mount for the touch palette; replaced on remount. */
+let touchTarget: PlayerHandle | null = null;
+
+export function isTouchscreen(): boolean {
+  return window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+}
+
 export function bindPlayUi(): void {
   bindDropZone();
-  bindToolToggles();
   bindModal("how-to-play-btn", "how-to-play-modal");
   bindModal("shortcuts-btn", "shortcuts-modal");
   // JO_GAME_DIR only exists for the local dev server, not a hosted build.
@@ -14,20 +25,101 @@ export function bindPlayUi(): void {
     const howDev = document.getElementById("how-to-play-dev");
     if (howDev) howDev.hidden = false;
   }
+  if (isTouchscreen()) {
+    document.body.classList.add("touchscreen");
+    bindTouchControls();
+  }
 }
 
-function bindToolToggles(): void {
+/** Point the (already bound) touch controls at a mounted player. */
+export function bindTouchPlayer(player: PlayerHandle): void {
+  if (!isTouchscreen()) return;
+  touchTarget = player;
+  const ok = document.getElementById("touch-ok");
+  if (ok instanceof HTMLButtonElement) ok.disabled = true;
+  player.onTouchUsable((usable) => {
+    if (touchTarget !== player) return;
+    if (ok instanceof HTMLButtonElement) ok.disabled = !usable;
+  });
+  player.onTouchUi((ui) => {
+    if (touchTarget !== player) return;
+    syncCoatButton(ui);
+  });
+}
+
+function bindTouchControls(): void {
   const buttons = [...document.querySelectorAll(".tool-toggle")].filter(
     (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
   );
+  const ok = document.getElementById("touch-ok");
+  const stage = document.getElementById("stage");
+
+  let lastCoatToggleMs = 0;
   for (const button of buttons) {
+    if (button.id === "touch-ok") continue;
     button.addEventListener("click", () => {
-      const wasPressed = button.getAttribute("aria-pressed") === "true";
-      for (const other of buttons) {
-        other.setAttribute("aria-pressed", "false");
+      const action = button.dataset.touchAction;
+      if (action === "fullscreen" && stage) {
+        void toggleFullscreen(stage);
+        return;
       }
-      if (!wasPressed) button.setAttribute("aria-pressed", "true");
+      if (action === "map") {
+        touchTarget?.toggleMiniMap();
+        return;
+      }
+      const raw = button.dataset.touchTool;
+      if (!raw || !TOUCH_TOOLS.has(raw as TouchTool)) return;
+      const tool = raw as TouchTool;
+      // Coat toggles from game state; debounce so a ghost second click cannot close it.
+      if (tool === "coat") {
+        const now = performance.now();
+        if (now - lastCoatToggleMs < 400) return;
+        lastCoatToggleMs = now;
+        touchTarget?.setTouchTool("coat");
+        return;
+      }
+      const wasPressed = button.getAttribute("aria-pressed") === "true";
+      if (wasPressed) {
+        setPressed(buttons, "none");
+        touchTarget?.setTouchTool("none");
+        return;
+      }
+      setPressed(buttons, tool);
+      touchTarget?.setTouchTool(tool);
     });
+  }
+
+  if (ok instanceof HTMLButtonElement) {
+    ok.addEventListener("click", () => {
+      if (ok.disabled) return;
+      touchTarget?.confirmTouch();
+    });
+  }
+}
+
+function setPressed(buttons: HTMLButtonElement[], tool: TouchTool | "none"): void {
+  for (const button of buttons) {
+    const id = button.dataset.touchTool;
+    if (!id) continue;
+    button.setAttribute("aria-pressed", id === tool ? "true" : "false");
+  }
+}
+
+function syncCoatButton(ui: { held: boolean; coatOpen: boolean }): void {
+  const buttons = [...document.querySelectorAll(".tool-toggle")].filter(
+    (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
+  );
+  const coatBtn = buttons.find((b) => b.dataset.touchTool === "coat");
+  if (!coatBtn) return;
+  if (ui.held || ui.coatOpen) {
+    setPressed(buttons, "coat");
+    return;
+  }
+  // Aria only when the bar/coat closes itself — do not call setTouchTool("none"),
+  // which would toggleCoat and can race with an open that just started.
+  if (coatBtn.getAttribute("aria-pressed") === "true") {
+    const verbOn = buttons.some((b) => b !== coatBtn && b.dataset.touchTool && b.getAttribute("aria-pressed") === "true");
+    if (!verbOn) setPressed(buttons, "none");
   }
 }
 

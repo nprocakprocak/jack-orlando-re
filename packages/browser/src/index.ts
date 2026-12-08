@@ -63,11 +63,19 @@ import {
 } from "jack-orlando-re/start";
 import { WebAudioMovieSink, type MoviePlayer } from "jack-orlando-re/video";
 import { holdSlotKey } from "./slot-key";
+import { TouchInput, TOUCH_VERB, type TouchTool } from "./touch-input";
+
+export type { TouchTool } from "./touch-input";
 
 export interface MountOptions {
   canvas: HTMLCanvasElement;
   files: GameFiles;
   onStatus?: (text: string) => void;
+  /**
+   * Coarse pointer / no mouse: hide the start-screen fullscreen hint, hide the
+   * in-game pointer cursor, and expose setTouchTool / confirmTouch on the handle.
+   */
+  touchscreen?: boolean;
   /** Default true. false matches ?mute=1: no WebAudioBackend. */
   audio?: boolean;
   /** Skip the start screen and launch this scene. Replaces ?scene= / ?start=1. */
@@ -100,6 +108,16 @@ export interface MountOptions {
 export interface PlayerHandle {
   /** Removes the loop, closes audio, and drops every listener this mount added. */
   stop(): Promise<void>;
+  /** Touch palette tool. No-op when `touchscreen` was not set. */
+  setTouchTool(tool: TouchTool): void;
+  /** Touch Ok: left-click at the virtual cursor. No-op without touchscreen. */
+  confirmTouch(): void;
+  /** Touch M: open or close the night mini map. No-op without touchscreen. */
+  toggleMiniMap(): void;
+  /** Fires when the virtual cursor becomes usable (animating over a reaction). */
+  onTouchUsable(cb: (usable: boolean) => void): void;
+  /** Fires when coat / held / mode / talking change (for syncing the coat button). */
+  onTouchUi(cb: (ui: { usable: boolean; mode: number; coatOpen: boolean; held: boolean; talking: boolean }) => void): void;
 }
 
 /** Fetch game files from `baseUrl`. A text/html body counts as missing, the same way a dev server's fallback page does. */
@@ -140,6 +158,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   const ctx: CanvasRenderingContext2D = ctx2d;
   let detachDisplay = attachDisplay(canvas, options.fit === "contain" ? { fit: "contain" } : {});
   canvas.style.cursor = "none";
+  // Touch: keep finger pans on the canvas from scrolling the page (virtual-cursor drag).
+  if (options.touchscreen) canvas.style.touchAction = "none";
   const image = ctx.createImageData(SCREEN_W, SCREEN_H);
 
   let backend: WebAudioBackend | null = null;
@@ -180,6 +200,15 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     inWindow: false,
     escape: false,
   };
+  const touch = options.touchscreen ? new TouchInput() : null;
+  let fingerX = 320;
+  let fingerY = 240;
+  let touchHeld = false;
+  let lastTouchUsable: boolean | null = null;
+  let lastTouchUiKey = "";
+  let touchUsableCb: ((usable: boolean) => void) | null = null;
+  let touchUiCb: ((ui: { usable: boolean; mode: number; coatOpen: boolean; held: boolean; talking: boolean }) => void) | null =
+    null;
   let stopped = false;
   let stopping: Promise<void> | null = null;
   const offs: Array<() => void> = [];
@@ -257,6 +286,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     },
     frame() {
       if (!game) return;
+      if (touch) syncTouch(false);
       const heldEsc = input.escape;
       if (filmClick.take(game.phase === "movie")) input.escape = true;
       game.frame(input);
@@ -264,6 +294,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       input.pressed = false;
       input.rightPressed = false;
       input.middlePressed = false;
+      emitTouchUi();
     },
     render(_alpha: number, info: FrameInfo) {
       if (launchFx) {
@@ -303,73 +334,187 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     return menu && !intro && !wipeFx && !launchFx && !game && flow.stage !== "afterIntro" ? menu : null;
   }
 
+  function touchModal(): boolean {
+    if (!touch) return false;
+    if (startScreen || menuInput() || intro || launchFx || wipeFx) return true;
+    if (!game) return true;
+    const ui = game.touchUi();
+    return (
+      ui.coatOpen ||
+      ui.talking ||
+      game.menuOpen ||
+      !!game.slotUi ||
+      !!game.verbWindow ||
+      !!game.miniMap?.isOpen ||
+      game.phase !== "playing"
+    );
+  }
+
+  function syncTouch(downEdge: boolean): void {
+    if (!touch) return;
+    if (game) {
+      const ui = game.touchUi();
+      touch.setItemCursor(ui.held && !ui.coatOpen);
+    }
+    touch.apply(input, {
+      modal: touchModal(),
+      fingerX,
+      fingerY,
+      pointerDownEdge: downEdge,
+      pointerHeld: touchHeld,
+    });
+  }
+
+  function emitTouchUi(): void {
+    if (!touch || !game) return;
+    const ui = game.touchUi();
+    touch.setItemCursor(ui.held && !ui.coatOpen);
+    if (ui.usable !== lastTouchUsable) {
+      lastTouchUsable = ui.usable;
+      touchUsableCb?.(ui.usable);
+    }
+    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}`;
+    if (key !== lastTouchUiKey) {
+      lastTouchUiKey = key;
+      touchUiCb?.(ui);
+    }
+  }
+
+  function setTouchTool(tool: TouchTool): void {
+    if (!touch || stopped) return;
+    const ui = game?.touchUi();
+    if (tool === "coat") {
+      // Always toggle from live game state (aria can drift after an auto-close).
+      game?.toggleCoat();
+      touch.setTool(game?.touchUi().coatOpen ? "coat" : "none");
+      return;
+    }
+    if (touch.tool === "coat" || ui?.coatOpen) {
+      if (ui?.held) game?.stowHeldItem();
+      else if (ui?.coatOpen) game?.toggleCoat();
+    } else if (ui?.held) {
+      game?.stowHeldItem();
+    }
+    touch.setTool(tool);
+    touch.setItemCursor(false);
+    if (tool in TOUCH_VERB) game?.setDebugVerb(TOUCH_VERB[tool as keyof typeof TOUCH_VERB]);
+    else game?.setDebugVerb(0);
+  }
+
   function pointer(e: PointerEvent): void {
     if (stopped) return;
+    const [sx, sy] = screenPos(e);
+    fingerX = sx;
+    fingerY = sy;
     if (startScreen) {
-      onStartActions(startScreen.pointerMove(...screenPos(e)));
+      onStartActions(startScreen.pointerMove(sx, sy));
       return;
     }
     const m = menuInput();
     if (m) {
-      m.pointerMove(...screenPos(e));
+      m.pointerMove(sx, sy);
       return;
     }
-    const p = clientToScreen(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
-    input.x = Math.max(0, Math.min(SCREEN_W - 1, p.x));
-    input.y = Math.max(0, Math.min(SCREEN_H - 1, p.y));
+    if (touch) {
+      touch.pointerMove(sx, sy);
+      syncTouch(false);
+      return;
+    }
+    input.x = sx;
+    input.y = sy;
     input.inWindow = true;
   }
 
-  listen(canvas, "pointermove", (ev) => pointer(ev as PointerEvent));
+  listen(
+    canvas,
+    "pointermove",
+    (ev) => {
+      const e = ev as PointerEvent;
+      if (touch && e.cancelable) e.preventDefault();
+      pointer(e);
+    },
+    { passive: false },
+  );
   listen(canvas, "pointerenter", (ev) => pointer(ev as PointerEvent));
   listen(canvas, "pointerleave", () => {
-    input.inWindow = false;
+    if (!touch?.virtualActive) input.inWindow = false;
     menuInput()?.pointerLeave();
   });
-  listen(canvas, "pointerdown", (ev) => {
-    const e = ev as PointerEvent;
-    if (e.button !== 0) return;
-    if (startScreen) {
-      onStartActions(startScreen.pointerDown(...screenPos(e)));
-      return;
-    }
-    if (intro) {
-      introClick.press();
-      return;
-    }
-    if (game?.phase === "movie") {
-      filmClick.press();
-      return;
-    }
-    if (launchFx) {
-      launchFx.skip();
-      return;
-    }
-    const m = menuInput();
-    if (m) {
-      m.pointerDown(...screenPos(e));
-      return;
-    }
-    if (game?.menuOpen) {
-      try {
-        canvas.setPointerCapture(e.pointerId);
-      } catch {
-        // without capture the drag stops at the canvas edge
+  listen(
+    canvas,
+    "pointerdown",
+    (ev) => {
+      const e = ev as PointerEvent;
+      if (e.button !== 0) return;
+      if (touch && e.cancelable) e.preventDefault();
+      const [sx, sy] = screenPos(e);
+      fingerX = sx;
+      fingerY = sy;
+      if (startScreen) {
+        onStartActions(startScreen.pointerDown(sx, sy));
+        return;
       }
-    }
-    pointer(e);
-    input.ctrl = e.ctrlKey && leftCtrl;
-    input.pressed = true;
-    input.down = true;
-  });
+      if (intro) {
+        introClick.press();
+        return;
+      }
+      if (game?.phase === "movie") {
+        filmClick.press();
+        return;
+      }
+      if (launchFx) {
+        launchFx.skip();
+        return;
+      }
+      const m = menuInput();
+      if (m) {
+        m.pointerDown(sx, sy);
+        return;
+      }
+      if (touch || game?.menuOpen) {
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // without capture the drag stops at the canvas edge
+        }
+      }
+      input.ctrl = e.ctrlKey && leftCtrl;
+      if (touch) {
+        touchHeld = true;
+        touch.pointerDown(sx, sy);
+        const modal = touchModal();
+        const clickNow = modal || !touch.virtualActive;
+        syncTouch(clickNow);
+        return;
+      }
+      pointer(e);
+      input.pressed = true;
+      input.down = true;
+    },
+    { passive: false },
+  );
   listen(window, "pointerup", (ev) => {
     const e = ev as PointerEvent;
     if (e.button !== 0) return;
-    if (startScreen) onStartActions(startScreen.pointerUp(...screenPos(e)));
-    else menuInput()?.pointerUp(...screenPos(e));
+    const [sx, sy] = screenPos(e);
+    fingerX = sx;
+    fingerY = sy;
+    if (startScreen) onStartActions(startScreen.pointerUp(sx, sy));
+    else menuInput()?.pointerUp(sx, sy);
+    if (touch) {
+      touch.pointerMove(sx, sy);
+      touch.pointerUp();
+      touchHeld = false;
+      syncTouch(false);
+      return;
+    }
     input.down = false;
   });
-  listen(window, "pointercancel", () => Object.assign(input, { down: false, right: false, middle: false }));
+  listen(window, "pointercancel", () => {
+    touchHeld = false;
+    touch?.pointerUp();
+    Object.assign(input, { down: false, right: false, middle: false });
+  });
   listen(canvas, "contextmenu", (e) => e.preventDefault());
   listen(canvas, "mousedown", (ev) => {
     const e = ev as MouseEvent;
@@ -463,6 +608,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       save: makeSave(),
       saveMode: saveMode(),
       inventory: inventoryMode(),
+      touchscreen: options.touchscreen === true,
       onExit: () => {
         if (gen === generation) setTimeout(() => gen === generation && leaveGame(), 0);
       },
@@ -878,10 +1024,11 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (stopped) return;
     const modes = startStore.loadModes();
     if (demo) modes.easy = true;
+    const texts = startTexts(lang);
     startScreen = new StartScreen({
       assets: startAssets.menu,
       texts: guiTexts(lang),
-      startTexts: startTexts(lang),
+      startTexts: options.touchscreen ? { ...texts, fullscreenHint: "" } : texts,
       background: startAssets.background,
       state: { modes, pauseOnBlur: startStore.loadPauseOnBlur() },
       locked: demo ? ["easy"] : undefined,
@@ -917,5 +1064,24 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   if (options.direct) launch(options.direct.scene.toUpperCase());
   else void showStartScreen().catch(() => undefined);
 
-  return { stop };
+  return {
+    stop,
+    setTouchTool,
+    confirmTouch() {
+      if (!touch || stopped) return;
+      // Latch only: the next frame()'s syncTouch applies the press so it is not
+      // wiped by a later syncTouch(false) before game.frame runs.
+      touch.confirm();
+    },
+    toggleMiniMap() {
+      if (!touch || stopped) return;
+      game?.toggleMiniMap();
+    },
+    onTouchUsable(cb) {
+      touchUsableCb = cb;
+    },
+    onTouchUi(cb) {
+      touchUiCb = cb;
+    },
+  };
 }

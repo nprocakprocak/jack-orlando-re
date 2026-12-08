@@ -19,6 +19,16 @@ import { deathSequence } from "./game-film";
 import { heldImage } from "./game-inventory";
 import { scenePak } from "./game-scene";
 
+/** Touchscreen play hides the pointer (mode 0); other modes stay drawn. */
+export function touchscreenCursor(
+  touchscreen: boolean,
+  mode: number,
+  draw: CursorDraw | null,
+): CursorDraw | null {
+  if (!touchscreen || mode !== 0) return draw;
+  return null;
+}
+
 /** The strip of the quick save over the scene (screen coordinates). */
 export function noticeOverlay(this: GameState, sc: ScenePlayer): Overlay[] {
   const pic = this.notice.picture(sc.renderer.framebuffer, sc.scrollX);
@@ -97,7 +107,11 @@ export function view(this: GameState): PlayView | null {
     blitCopy(this.menuScene, 0, 0, 640, 480, screen, 0, 0);
     this.menu.draw(screen);
     // the menu pointer is the animated "Wsk" cursor (cursor mode 0, Cursor_DrawOnPresent with = 1)
-    const draw = this.cursor.present(this.lastInput.x, this.lastInput.y);
+    const draw = touchscreenCursor(
+      !!this.opts.touchscreen,
+      this.cursor.mode,
+      this.cursor.present(this.lastInput.x, this.lastInput.y),
+    );
     return {
       surface: screen,
       scrollX: 0,
@@ -128,6 +142,7 @@ export function view(this: GameState): PlayView | null {
   const locked = (!!this.interpreter?.playerLocked() && !this.dialog?.menu) || deathSequence.call(this);
   const hidden = !this.interpreter || locked || this.phase !== "playing";
   if (!hidden) draw = this.cursor.present(this.lastInput.x + sc.scrollX, this.lastInput.y);
+  draw = touchscreenCursor(!!this.opts.touchscreen, this.cursor.mode, draw);
   return {
     surface: sc.renderer.framebuffer,
     scrollX: sc.scrollX,
@@ -153,7 +168,11 @@ export function cursorImageOf(this: GameState, draw: CursorDraw | null): Image16
 
 /** A whole-screen view (menu, verb window, coat) with the cursor of the current mode over it. */
 export function screenView(this: GameState, screen: Surface16): PlayView {
-  const draw = this.cursor.present(this.lastInput.x, this.lastInput.y);
+  const draw = touchscreenCursor(
+    !!this.opts.touchscreen,
+    this.cursor.mode,
+    this.cursor.present(this.lastInput.x, this.lastInput.y),
+  );
   return {
     surface: screen,
     scrollX: 0,

@@ -97,6 +97,11 @@ export interface PlayOptions {
   inventory?: "coat" | "bar";
   /** The game is over: "quit" = "Quit the game" confirmed, "finished" = OUTRO.AVX, "death" = a death film. The host tears the session down. */
   onExit?: (reason: "quit" | "finished" | "death") => void;
+  /**
+   * Coarse pointer / no mouse: the host drives verbs from outside. Mode 0 (pointer) is not drawn;
+   * the finger tap is the click. The start screen omits the fullscreen hint.
+   */
+  touchscreen?: boolean;
 }
 
 export interface LogLine {

@@ -49,7 +49,7 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
     const e = ev as KeyboardEvent;
     if (!bareF(e)) return;
     e.preventDefault();
-    void toggle(stage);
+    void toggleFullscreen(stage);
   };
 
   // Capture, so the cancel runs before a slot description stops the key.
@@ -95,7 +95,8 @@ function bareEscape(e: KeyboardEvent): boolean {
   return e.key === "Escape" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
 }
 
-async function toggle(stage: HTMLElement): Promise<void> {
+/** Toggle browser fullscreen on the stage (also used by the touch F button). */
+export async function toggleFullscreen(stage: HTMLElement): Promise<void> {
   const doc = stage.ownerDocument;
   try {
     if (doc.fullscreenElement) await doc.exitFullscreen();

@@ -167,6 +167,12 @@ body.has-game #stage {
   background: #000;
 }
 
+/* Finger pans move the in-game cursor, not the document. */
+body.touchscreen #stage,
+body.touchscreen #stage canvas {
+  touch-action: none;
+}
+
 body.start #stage canvas {
   cursor: default;
 }
@@ -327,6 +333,10 @@ body.has-game #stage:fullscreen canvas {
   .tool-palette {
     display: flex;
   }
+
+  #shortcuts-btn {
+    display: none;
+  }
 }
 
 .tool-toggle {
@@ -360,6 +370,30 @@ body.has-game #stage:fullscreen canvas {
   transition:
     opacity 0.16s ease,
     filter 0.16s ease;
+}
+
+.tool-toggle.tool-label {
+  font-family: "Special Elite", "Courier New", monospace;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: #e8d4b0;
+}
+
+.tool-toggle:disabled,
+.tool-toggle[disabled] {
+  color: #6e6354;
+  border-color: rgba(200, 164, 106, 0.22);
+  background: rgba(12, 11, 11, 0.45);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.35);
+  cursor: default;
+  transform: none;
+}
+
+.tool-toggle:disabled:hover,
+.tool-toggle[disabled]:hover {
+  color: #6e6354;
+  border-color: rgba(200, 164, 106, 0.22);
+  background: rgba(12, 11, 11, 0.45);
 }
 
 .tool-toggle:hover {

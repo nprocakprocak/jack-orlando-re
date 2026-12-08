@@ -199,6 +199,17 @@ export function openMiniMap(this: GameState): boolean {
   return true;
 }
 
+/** Touch host: open or close the night mini map (same as M). */
+export function toggleMiniMap(this: GameState): boolean {
+  if (this.miniMap?.isOpen) {
+    // Button tap has no keyup: keyDown alone leaves waitClose with M still held.
+    this.miniMap.keyDown(DIK_MAP.M);
+    this.miniMap.keyUp(DIK_MAP.M);
+    return true;
+  }
+  return openMiniMap.call(this);
+}
+
 /** The end of the small map: the effects go on; like the coat, no click reaches the scene before the buttons are up. */
 export function onMiniMapExit(this: GameState): void {
   this.audio.pauseEffects(false);

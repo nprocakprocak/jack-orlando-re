@@ -33,21 +33,8 @@ import {
 
 const UNKNOWN_NAME = Uint8Array.from("???", (c) => c.charCodeAt(0));
 
-/**
- * `OPTGR`, `L_ARROW`, `R_ARROW` are the **pressed** states (no text shadow): Game_Run keeps them above the screen
- * (y −0x46 / −0x3c) and puts them on screen only while pressed — the panel `TOPMGR.BM` already shows the released buttons.
- */
-/**
- * The code puts them at (0xc, 0x13), (0x96, 10), (0x251, 10) with the panel at y 4, but over the panel all three pressed
- * images fit their released buttons only 1 px further left and 3 px lower (best match of OPTGR / L_ARROW / R_ARROW over
- * TOPMGR.BM, the same offset for all three). The engine draws them aligned **[hypothesis consistent with the user's
- * observation 2026-11-10: the code positions look crooked; where the offset comes from (panel or sprite origin) is unknown]**.
- */
+/** Pressed OPTGR / arrows: panel already shows released; align −1,+3 then press +1,+1 (2026-11-10). */
 const PRESSED_ALIGN = { dx: -1, dy: 3 };
-/**
- * The press itself: the pressed text moves 1 px right and 1 px down, towards the released text's shadow in TOPMGR.BM
- * **[engine, user request 2026-11-10: "the text is pressed in"; +1 px tuned by the user by hand]**.
- */
 const PRESS = { dx: 1, dy: 1 };
 const at = (x: number, y: number) => ({
   x: x + PRESSED_ALIGN.dx + PRESS.dx,
@@ -74,6 +61,9 @@ export class TopBar {
   mouseY = 0;
   private armed = true;
   private needLeave = false;
+  /** Touch coat open: ignore y-close until `closeNow`; clicks wait for a real held pointer. */
+  private stayOpen = false;
+  private stayArmed = false;
   private macroName: string | null = null;
   private scrollDir: -1 | 0 | 1 = 0;
   private scrollSpeed = 4;
@@ -131,7 +121,7 @@ export class TopBar {
       case "opening":
         this.slide(BAR_SLIDE);
         this.noticeTick();
-        if (input.y > BAR_CLOSE_Y) this.startClosing();
+        if (!this.stayOpen && input.y > BAR_CLOSE_Y) this.startClosing();
         return;
       case "closing":
         this.slide(-BAR_SLIDE);
@@ -173,6 +163,23 @@ export class TopBar {
     if (this.notice.shown) this.notice.anim = ANIM_ROLLUP;
   }
 
+  /** Touch coat button: open (or reverse a close) and keep the bar up mid-screen. */
+  requestOpen(): void {
+    if (this.state === "open" || this.state === "opening") {
+      this.stayOpen = true;
+      this.stayArmed = false;
+      return;
+    }
+    if (this.state === "closing") {
+      this.state = "opening";
+      this.scrollDir = 0;
+      this.optionsDown = false;
+      this.hoverSlot = -1;
+    } else this.begin();
+    this.stayOpen = true;
+    this.stayArmed = false;
+  }
+
   /** Back to the folded state at once (the options menu opens in the same frame; the end of the slide). */
   closeNow(): void {
     this.state = "closed";
@@ -180,6 +187,8 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
+    this.stayOpen = false;
+    this.stayArmed = false;
     this.needLeave = this.mouseY <= 8;
     this.cursorMode = 0;
     this.cursorIdle = true;
@@ -196,7 +205,8 @@ export class TopBar {
 
   private openFrame(input: BarInput): void {
     const { x, y } = input;
-    if (y > BAR_CLOSE_Y) return this.startClosing();
+    if (!this.stayOpen && y > BAR_CLOSE_Y) return this.startClosing();
+    if (this.stayOpen && input.down) this.stayArmed = true;
     this.scroll(input);
     const inv = this.inv;
     const over = this.scrollDir === 0 ? this.slotAt(x, y) : -1;
@@ -204,6 +214,7 @@ export class TopBar {
     this.cursorMode = inv.held ? 5 : inside(STRIP_BOX, x, y) ? 4 : 0;
     this.cursorIdle = !occupied;
     this.hover(input, over, occupied);
+    if (this.stayOpen && !this.stayArmed) return;
     // the options button: pressed on it, released over it
     if (this.optionsDown && !input.down) {
       this.optionsDown = false;

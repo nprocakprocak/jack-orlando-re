@@ -152,7 +152,21 @@ export function openCoat(this: GameState): boolean {
 export function coatFrame(this: GameState, input: PlayInput): void {
   const coat = this.coat!;
   const e = this.edges(input);
-  if (this.coatWait && !input.down && !input.right && !input.middle) this.coatWait = false;
+  if (this.coatWait) {
+    // Same rule as waitRelease: strip the open frame so a latched press at x ≥ CLOSE_X
+    // (default finger mid-screen) cannot close the coat immediately after a touch open.
+    const held = !!(input.down || input.right || input.middle);
+    input = {
+      ...input,
+      pressed: false,
+      down: false,
+      right: false,
+      middle: false,
+      rightPressed: false,
+      middlePressed: false,
+    };
+    if (!held) this.coatWait = false;
+  }
   coat.pointerMove(input.x, input.y);
   if (!this.coatWait) {
     // the Ctrl points are a level check of Game_Run: Ctrl pressed while the button is already held over a point works too
