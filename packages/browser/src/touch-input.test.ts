@@ -118,6 +118,64 @@ describe("TouchInput", () => {
     expect(i.y).toBe(180);
   });
 
+  it("suspendVirtual lets a finger tap click without clearing the verb tool", () => {
+    const t = new TouchInput();
+    t.setTool("look");
+    t.x = 100;
+    t.y = 150;
+    t.suspendVirtual = true;
+    expect(t.virtualActive).toBe(true);
+    expect(t.dragOverlay).toBe(false);
+    const i = input();
+    t.apply(i, {
+      modal: false,
+      fingerX: 200,
+      fingerY: 300,
+      pointerDownEdge: true,
+      pointerHeld: true,
+    });
+    expect(i.pressed).toBe(true);
+    expect(i.x).toBe(200);
+    expect(i.y).toBe(300);
+    // Stored virtual point is unchanged (cursor comes back where it was).
+    expect(t.x).toBe(100);
+    expect(t.y).toBe(150);
+    expect(t.tool).toBe("look");
+  });
+
+  it("confirm still aims at the virtual point while suspendVirtual", () => {
+    const t = new TouchInput();
+    t.setTool("take");
+    t.x = 80;
+    t.y = 90;
+    t.suspendVirtual = true;
+    t.confirm();
+    const i = input();
+    t.apply(i, {
+      modal: false,
+      fingerX: 400,
+      fingerY: 400,
+      pointerDownEdge: false,
+      pointerHeld: false,
+    });
+    expect(i.pressed).toBe(true);
+    expect(i.x).toBe(80);
+    expect(i.y).toBe(90);
+  });
+
+  it("suspendVirtual does not drag the stored virtual cursor", () => {
+    const t = new TouchInput();
+    t.setTool("look");
+    t.x = 320;
+    t.y = 240;
+    t.suspendVirtual = true;
+    t.pointerDown(100, 100);
+    t.pointerMove(100 + 40, 100 + 20);
+    t.pointerUp();
+    expect(t.x).toBe(320);
+    expect(t.y).toBe(240);
+  });
+
   it("keeps a latched press across a non-edge sync so the game frame can see it", () => {
     const t = new TouchInput();
     const i = input();

@@ -40,36 +40,67 @@ describe("play: touch inventory helpers", () => {
     expect(g.stowHeldItem()).toBe(false);
   });
 
-  it("touchUi reports usable when the cursor is not idle and not the pointer", () => {
+  function touchGame(over: Record<string, unknown> = {}) {
     const g = Object.create(PlayGame.prototype) as PlayGame;
-    Object.assign(g, {
-      cursor: { mode: 1, idle: false },
-      coat: { isOpen: false },
-      bar: null,
-      inventory: { held: null },
-      dialog: null,
-      settings: { talkInterrupt: 1 },
+    Object.assign(
+      g,
+      {
+        phase: "playing",
+        cursor: { mode: 1, idle: false },
+        coat: { isOpen: false },
+        bar: null,
+        inventory: { held: null },
+        dialog: null,
+        settings: { talkInterrupt: 1 },
+        interpreter: { playerLocked: () => false, macros: [], program: { commands: [] } },
+        pendingMovie: null,
+        opts: { touchscreen: true },
+      },
+      over,
+    );
+    return g;
+  }
+
+  it("touchUi reports usable when the cursor is not idle and not the pointer", () => {
+    const g = touchGame();
+    expect(g.touchUi()).toEqual({
+      usable: true,
+      mode: 1,
+      coatOpen: false,
+      held: false,
+      talking: false,
+      cursorHidden: false,
     });
-    expect(g.touchUi()).toEqual({ usable: true, mode: 1, coatOpen: false, held: false, talking: false });
     (g as unknown as { cursor: { idle: boolean } }).cursor.idle = true;
     expect(g.touchUi().usable).toBe(false);
     (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor = { mode: 0, idle: false };
     expect(g.touchUi().usable).toBe(false);
+    expect(g.touchUi().cursorHidden).toBe(true);
   });
 
   it("touchUi enables Ok while a line is spoken with talk interrupt on", () => {
-    const g = Object.create(PlayGame.prototype) as PlayGame;
-    Object.assign(g, {
+    const g = touchGame({
       cursor: { mode: 0, idle: true },
-      coat: { isOpen: false },
-      bar: null,
-      inventory: { held: null },
       dialog: { talking: true },
-      settings: { talkInterrupt: 1 },
+      interpreter: { playerLocked: () => true, macros: [], program: { commands: [] } },
     });
-    expect(g.touchUi()).toMatchObject({ usable: true, talking: true });
+    expect(g.touchUi()).toMatchObject({ usable: true, talking: true, cursorHidden: true });
     (g as unknown as { settings: { talkInterrupt: number } }).settings.talkInterrupt = 0;
     expect(g.touchUi()).toMatchObject({ usable: false, talking: false });
+  });
+
+  it("touchUi hides the cursor for an answer menu or a script lock", () => {
+    const g = touchGame({
+      dialog: { menu: { rows: 2 } },
+      interpreter: { playerLocked: () => true, macros: [], program: { commands: [] } },
+    });
+    expect(g.touchUi().cursorHidden).toBe(true);
+    (g as unknown as { dialog: { menu: unknown } | null }).dialog = null;
+    expect(g.touchUi().cursorHidden).toBe(true);
+    (g as unknown as { interpreter: { playerLocked: () => boolean; macros: unknown[]; program: { commands: unknown[] } } }).interpreter =
+      { playerLocked: () => false, macros: [], program: { commands: [] } };
+    (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor = { mode: 1, idle: false };
+    expect(g.touchUi().cursorHidden).toBe(false);
   });
 
   it("toggleCoat closes an open coat via F1", () => {

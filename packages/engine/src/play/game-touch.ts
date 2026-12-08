@@ -2,6 +2,7 @@
 
 import { DIK_COAT } from "../inventory";
 import type { GameState } from "./game-state";
+import { deathSequence } from "./game-film";
 import { inv, openCoat } from "./game-inventory";
 
 /** Touch host: coat / bar open or close; returns whether the inventory UI changed. */
@@ -44,6 +45,20 @@ export function stowHeldItem(this: GameState): boolean {
   return true;
 }
 
+/**
+ * True when the play cursor is not drawn (script lock, death, answer menu, or the
+ * touchscreen pointer). The touch host then drops the virtual-cursor drag layer so
+ * finger taps can hit answer rows; the selected tool stays as it is.
+ */
+export function touchCursorHidden(this: GameState): boolean {
+  if (this.phase !== "playing" || !this.interpreter) return true;
+  if (deathSequence.call(this)) return true;
+  // Script lock hides the cursor; the answer menu needs finger taps on the rows.
+  if (this.interpreter.playerLocked() || this.dialog?.menu) return true;
+  // Touchscreen never draws mode 0 (pointer).
+  return !!this.opts.touchscreen && this.cursor.mode === 0;
+}
+
 /** Snapshot for the touch Ok button and the coat tool state. */
 export function touchUi(this: GameState): {
   usable: boolean;
@@ -51,6 +66,7 @@ export function touchUi(this: GameState): {
   coatOpen: boolean;
   held: boolean;
   talking: boolean;
+  cursorHidden: boolean;
 } {
   const mode = this.cursor.mode;
   const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
@@ -61,5 +77,6 @@ export function touchUi(this: GameState): {
     coatOpen: !!(this.coat?.isOpen || this.bar?.isOpen),
     held: !!this.inventory.held,
     talking,
+    cursorHidden: touchCursorHidden.call(this),
   };
 }

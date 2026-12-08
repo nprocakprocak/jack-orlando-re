@@ -37,6 +37,11 @@ export class TouchInput {
   y = CENTER_Y;
   /** Item-in-hand cursor: same drag + Ok path as a verb tool. */
   itemCursor = false;
+  /**
+   * Game cursor is hidden (script lock, answer menu): drop the drag layer so finger
+   * taps click. The selected tool stays; Ok still uses the stored virtual point.
+   */
+  suspendVirtual = false;
   private fingerDown = false;
   private lastFingerX = 0;
   private lastFingerY = 0;
@@ -48,6 +53,11 @@ export class TouchInput {
   /** Verb / item: drag moves the drawn cursor; taps do not click. */
   get virtualActive(): boolean {
     return isVerbTool(this.tool) || this.itemCursor;
+  }
+
+  /** Virtual drag layer is live (not suspended while the game cursor is hidden). */
+  get dragOverlay(): boolean {
+    return this.virtualActive && !this.suspendVirtual;
   }
 
   setTool(tool: TouchTool): void {
@@ -89,7 +99,7 @@ export class TouchInput {
     this.lastFingerX = sx;
     this.lastFingerY = sy;
     if (Math.hypot(sx - this.originX, sy - this.originY) >= TOUCH_DRAG_PX) this.dragged = true;
-    if (this.virtualActive) {
+    if (this.dragOverlay) {
       this.x = clamp(this.x + dx, 0, SCREEN_W - 1);
       this.y = clamp(this.y + dy, 0, SCREEN_H - 1);
     }
@@ -116,6 +126,8 @@ export class TouchInput {
    * `fingerX/Y`: mapped canvas coordinates of the active pointer.
    * A virtual cursor (verb / held item) keeps its own x/y even while modal, so a
    * refusal line does not yank the drawn item to the last finger (e.g. near Ok).
+   * While `suspendVirtual`, finger taps click (answer menu) without moving the
+   * stored virtual point; Ok / confirm still aims at that point.
    */
   apply(
     input: PlayInput,
@@ -132,8 +144,14 @@ export class TouchInput {
       input.pressed = true;
       input.down = true;
       this.confirmPressed = false;
+      if (this.virtualActive) {
+        input.x = this.x;
+        input.y = this.y;
+        input.inWindow = true;
+        return;
+      }
     }
-    if (this.virtualActive) {
+    if (this.dragOverlay) {
       input.x = this.x;
       input.y = this.y;
       input.inWindow = true;

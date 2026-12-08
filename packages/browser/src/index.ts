@@ -117,7 +117,16 @@ export interface PlayerHandle {
   /** Fires when the virtual cursor becomes usable (animating over a reaction). */
   onTouchUsable(cb: (usable: boolean) => void): void;
   /** Fires when coat / held / mode / talking change (for syncing the coat button). */
-  onTouchUi(cb: (ui: { usable: boolean; mode: number; coatOpen: boolean; held: boolean; talking: boolean }) => void): void;
+  onTouchUi(
+    cb: (ui: {
+      usable: boolean;
+      mode: number;
+      coatOpen: boolean;
+      held: boolean;
+      talking: boolean;
+      cursorHidden: boolean;
+    }) => void,
+  ): void;
 }
 
 /** Fetch game files from `baseUrl`. A text/html body counts as missing, the same way a dev server's fallback page does. */
@@ -207,8 +216,16 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let lastTouchUsable: boolean | null = null;
   let lastTouchUiKey = "";
   let touchUsableCb: ((usable: boolean) => void) | null = null;
-  let touchUiCb: ((ui: { usable: boolean; mode: number; coatOpen: boolean; held: boolean; talking: boolean }) => void) | null =
-    null;
+  let touchUiCb:
+    | ((ui: {
+        usable: boolean;
+        mode: number;
+        coatOpen: boolean;
+        held: boolean;
+        talking: boolean;
+        cursorHidden: boolean;
+      }) => void)
+    | null = null;
   let stopped = false;
   let stopping: Promise<void> | null = null;
   const offs: Array<() => void> = [];
@@ -359,6 +376,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (game) {
       const ui = game.touchUi();
       touch.setItemCursor(ui.held);
+      // Script lock / answer menu: drop the drag layer; keep the selected tool.
+      touch.suspendVirtual = ui.cursorHidden;
+    } else {
+      touch.suspendVirtual = false;
     }
     touch.apply(input, {
       modal: touchModal(),
@@ -373,11 +394,12 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     if (!touch || !game) return;
     const ui = game.touchUi();
     touch.setItemCursor(ui.held);
+    touch.suspendVirtual = ui.cursorHidden;
     if (ui.usable !== lastTouchUsable) {
       lastTouchUsable = ui.usable;
       touchUsableCb?.(ui.usable);
     }
-    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}`;
+    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}:${ui.cursorHidden}`;
     if (key !== lastTouchUiKey) {
       lastTouchUiKey = key;
       touchUiCb?.(ui);
@@ -439,7 +461,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   );
   listen(canvas, "pointerenter", (ev) => pointer(ev as PointerEvent));
   listen(canvas, "pointerleave", () => {
-    if (!touch?.virtualActive) input.inWindow = false;
+    if (!touch?.dragOverlay) input.inWindow = false;
     menuInput()?.pointerLeave();
   });
   listen(
@@ -485,7 +507,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
         touchHeld = true;
         touch.pointerDown(sx, sy);
         const modal = touchModal();
-        const clickNow = modal || !touch.virtualActive;
+        // Drag overlay swallows taps; when suspended (cursor hidden) the finger clicks.
+        const clickNow = modal || !touch.dragOverlay;
         syncTouch(clickNow);
         return;
       }
