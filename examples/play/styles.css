@@ -426,6 +426,38 @@ body.has-game #stage:fullscreen canvas {
   outline-offset: 3px;
 }
 
+/* Touch: only On/Off (aria-pressed). No sticky hover or focus ring. */
+body.touchscreen .tool-toggle:focus,
+body.touchscreen .tool-toggle:focus-visible {
+  outline: none;
+}
+
+body.touchscreen .tool-toggle:hover:not([aria-pressed="true"]):not(:disabled) {
+  color: #c8b18b;
+  border-color: rgba(200, 164, 106, 0.55);
+  background: rgba(12, 11, 11, 0.82);
+}
+
+body.touchscreen .tool-toggle.tool-label:hover:not([aria-pressed="true"]):not(:disabled) {
+  color: #e8d4b0;
+}
+
+body.touchscreen .tool-toggle:hover:not([aria-pressed="true"]) img {
+  opacity: 0.88;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+body.touchscreen .tool-toggle[aria-pressed="true"]:hover {
+  color: #ffe2ae;
+  border-color: #f0c77f;
+  background: rgba(133, 76, 45, 0.42);
+}
+
+body.touchscreen .tool-toggle[aria-pressed="true"]:hover img {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(240, 199, 127, 0.45));
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

@@ -19,6 +19,14 @@ const CENTER_Y = 240;
 /** Screen pixels before a move counts as a drag (no click on release). */
 export const TOUCH_DRAG_PX = 10;
 
+/**
+ * Inventory open with an item already in hand: a later tap (not drag) should close
+ * the inventory the same way as the coat palette button.
+ */
+export function touchTapClosesInventory(ui: { coatOpen: boolean; held: boolean } | null | undefined): boolean {
+  return !!(ui?.coatOpen && ui.held);
+}
+
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }

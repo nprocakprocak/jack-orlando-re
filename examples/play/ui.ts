@@ -58,6 +58,7 @@ function bindTouchControls(): void {
   for (const button of buttons) {
     if (button.id === "touch-ok") continue;
     button.addEventListener("click", () => {
+      button.blur();
       const action = button.dataset.touchAction;
       if (action === "fullscreen" && stage) {
         void toggleFullscreen(stage);
@@ -91,6 +92,7 @@ function bindTouchControls(): void {
 
   if (ok instanceof HTMLButtonElement) {
     ok.addEventListener("click", () => {
+      ok.blur();
       if (ok.disabled) return;
       touchTarget?.confirmTouch();
     });

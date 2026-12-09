@@ -63,7 +63,7 @@ import {
 } from "jack-orlando-re/start";
 import { WebAudioMovieSink, type MoviePlayer } from "jack-orlando-re/video";
 import { holdSlotKey } from "./slot-key";
-import { TouchInput, TOUCH_VERB, type TouchTool } from "./touch-input";
+import { TouchInput, TOUCH_VERB, touchTapClosesInventory, type TouchTool } from "./touch-input";
 
 export type { TouchTool } from "./touch-input";
 
@@ -213,6 +213,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let fingerX = 320;
   let fingerY = 240;
   let touchHeld = false;
+  /** Stroke began with inventory open and an item held — tap-up may close like the coat button. */
+  let touchCloseInvStroke = false;
   let lastTouchUsable: boolean | null = null;
   let lastTouchUiKey = "";
   let touchUsableCb: ((usable: boolean) => void) | null = null;
@@ -395,6 +397,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     const ui = game.touchUi();
     touch.setItemCursor(ui.held);
     touch.suspendVirtual = ui.cursorHidden;
+    // Inventory closed itself while the coat tool was latched: palette is Off, so drop any leftover verb cursor.
+    if (!ui.coatOpen && !ui.held && touch.tool === "coat") {
+      clearTouchVerb();
+    }
     if (ui.usable !== lastTouchUsable) {
       lastTouchUsable = ui.usable;
       touchUsableCb?.(ui.usable);
@@ -406,6 +412,13 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     }
   }
 
+  /** Palette Off after coat/bar close: no virtual tool and no lingering look/gun/hand cursor. */
+  function clearTouchVerb(): void {
+    if (!touch) return;
+    touch.setTool("none");
+    game?.setDebugVerb(0);
+  }
+
   function setTouchTool(tool: TouchTool): void {
     if (!touch || stopped) return;
     const ui = game?.touchUi();
@@ -414,7 +427,13 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       // A blocked open (script lock / dialog) is a no-op — keep the current verb tool.
       if (!game?.toggleCoat()) return;
       const after = game.touchUi();
-      touch.setTool(after.coatOpen || after.held ? "coat" : "none");
+      if (after.coatOpen || after.held) {
+        touch.setTool("coat");
+      } else {
+        // Closing (or stowing) leaves the previous verbMode; without clearing it the gun/look
+        // cursor stays on screen while the palette shows Off and follows the finger.
+        clearTouchVerb();
+      }
       return;
     }
     // Leaving for a verb (or none): close inventory, then drop a held item cursor.
@@ -506,6 +525,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       input.ctrl = e.ctrlKey && leftCtrl;
       if (touch) {
         touchHeld = true;
+        // Latch before the pick-release: only a later stroke (item already held) may close.
+        touchCloseInvStroke = touchTapClosesInventory(game?.touchUi());
         touch.pointerDown(sx, sy);
         const modal = touchModal();
         // Drag overlay swallows taps; when suspended (cursor hidden) the finger clicks.
@@ -529,8 +550,12 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     else menuInput()?.pointerUp(sx, sy);
     if (touch) {
       touch.pointerMove(sx, sy);
-      touch.pointerUp();
+      const { dragged } = touch.pointerUp();
       touchHeld = false;
+      const closeInv = touchCloseInvStroke && !dragged;
+      touchCloseInvStroke = false;
+      // Held item + open inventory: a tap closes like the coat button (keeps the item cursor).
+      if (closeInv && touchTapClosesInventory(game?.touchUi())) setTouchTool("coat");
       syncTouch(false);
       return;
     }
@@ -538,6 +563,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   });
   listen(window, "pointercancel", () => {
     touchHeld = false;
+    touchCloseInvStroke = false;
     touch?.pointerUp();
     Object.assign(input, { down: false, right: false, middle: false });
   });

@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { PlayInput } from "jack-orlando-re/play";
-import { TouchInput, TOUCH_DRAG_PX } from "./touch-input";
+import { TouchInput, TOUCH_DRAG_PX, touchTapClosesInventory } from "./touch-input";
 
 function input(): PlayInput {
   return { x: 0, y: 0, pressed: false, down: false, inWindow: false };
 }
+
+describe("touchTapClosesInventory", () => {
+  it("is true only with inventory open and an item already held", () => {
+    expect(touchTapClosesInventory({ coatOpen: true, held: true })).toBe(true);
+    expect(touchTapClosesInventory({ coatOpen: true, held: false })).toBe(false);
+    expect(touchTapClosesInventory({ coatOpen: false, held: true })).toBe(false);
+    expect(touchTapClosesInventory(null)).toBe(false);
+  });
+});
 
 describe("TouchInput", () => {
   it("centres when entering a verb tool from none, keeps position when switching verbs", () => {
