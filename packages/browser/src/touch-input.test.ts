@@ -3,7 +3,9 @@ import type { PlayInput } from "jack-orlando-re/play";
 import {
   TouchInput,
   TOUCH_DRAG_PX,
+  inventoryOccupiedAt,
   touchTapClosesInventory,
+  touchTapCombinesInventory,
   touchTapConfirmsOk,
 } from "./touch-input";
 
@@ -12,11 +14,44 @@ function input(): PlayInput {
 }
 
 describe("touchTapClosesInventory", () => {
-  it("is true only with inventory open and an item already held", () => {
+  it("is true only with inventory open and an item already held, away from another item", () => {
     expect(touchTapClosesInventory({ coatOpen: true, held: true })).toBe(true);
+    expect(touchTapClosesInventory({ coatOpen: true, held: true }, false)).toBe(true);
+    expect(touchTapClosesInventory({ coatOpen: true, held: true }, true)).toBe(false);
     expect(touchTapClosesInventory({ coatOpen: true, held: false })).toBe(false);
     expect(touchTapClosesInventory({ coatOpen: false, held: true })).toBe(false);
     expect(touchTapClosesInventory(null)).toBe(false);
+  });
+});
+
+describe("touchTapCombinesInventory", () => {
+  it("is true only with inventory open, held item, and cursor over an occupied slot", () => {
+    expect(touchTapCombinesInventory({ coatOpen: true, held: true }, true)).toBe(true);
+    expect(touchTapCombinesInventory({ coatOpen: true, held: true }, false)).toBe(false);
+    expect(touchTapCombinesInventory({ coatOpen: true, held: false }, true)).toBe(false);
+    expect(touchTapCombinesInventory(null, true)).toBe(false);
+  });
+});
+
+describe("inventoryOccupiedAt", () => {
+  it("reports an occupied coat or bar slot under the point", () => {
+    const slots = [null, { name: "B.BM" }, null];
+    const coat = { isOpen: true, slotAt: (x: number, y: number) => (x === 10 && y === 20 ? 1 : -1) };
+    const bar = { isOpen: false, slotAt: () => -1 };
+    expect(inventoryOccupiedAt({ inventory: { slots }, coat, bar }, 10, 20)).toBe(true);
+    expect(inventoryOccupiedAt({ inventory: { slots }, coat, bar }, 0, 0)).toBe(false);
+    expect(
+      inventoryOccupiedAt(
+        {
+          inventory: { slots },
+          coat: { isOpen: false, slotAt: () => -1 },
+          bar: { isOpen: true, slotAt: () => 1 },
+        },
+        1,
+        1,
+      ),
+    ).toBe(true);
+    expect(inventoryOccupiedAt(null, 10, 20)).toBe(false);
   });
 });
 

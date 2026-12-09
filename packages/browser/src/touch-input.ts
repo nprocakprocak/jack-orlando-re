@@ -21,10 +21,41 @@ export const TOUCH_DRAG_PX = 10;
 
 /**
  * Inventory open with an item already in hand: a later tap (not drag) should close
- * the inventory the same way as the coat palette button.
+ * the inventory the same way as the coat palette button — unless the virtual cursor
+ * is over another inventory item, which should combine instead.
  */
-export function touchTapClosesInventory(ui: { coatOpen: boolean; held: boolean } | null | undefined): boolean {
-  return !!(ui?.coatOpen && ui.held);
+export function touchTapClosesInventory(
+  ui: { coatOpen: boolean; held: boolean } | null | undefined,
+  overOccupiedItem = false,
+): boolean {
+  return !!(ui?.coatOpen && ui.held && !overOccupiedItem);
+}
+
+/** Held item over an occupied coat/bar slot: tap should confirm (combine), not close. */
+export function touchTapCombinesInventory(
+  ui: { coatOpen: boolean; held: boolean } | null | undefined,
+  overOccupiedItem: boolean,
+): boolean {
+  return !!(ui?.coatOpen && ui.held && overOccupiedItem);
+}
+
+/** Occupied inventory slot under screen coordinates while the coat or bar is open. */
+export function inventoryOccupiedAt(
+  game: {
+    inventory: { slots: readonly (unknown | null)[] };
+    coat: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
+    bar: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
+  } | null | undefined,
+  x: number,
+  y: number,
+): boolean {
+  if (!game) return false;
+  const slot = game.coat?.isOpen
+    ? game.coat.slotAt(x, y)
+    : game.bar?.isOpen
+      ? game.bar.slotAt(x, y)
+      : -1;
+  return slot >= 0 && slot < game.inventory.slots.length && game.inventory.slots[slot] != null;
 }
 
 /**

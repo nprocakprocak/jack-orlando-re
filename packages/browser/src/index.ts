@@ -66,7 +66,9 @@ import { holdSlotKey } from "./slot-key";
 import {
   TouchInput,
   TOUCH_VERB,
+  inventoryOccupiedAt,
   touchTapClosesInventory,
+  touchTapCombinesInventory,
   touchTapConfirmsOk,
   type TouchTool,
 } from "./touch-input";
@@ -567,8 +569,11 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       touchCloseInvStroke = false;
       touchOkStroke = false;
       const ui = game?.touchUi();
-      // Held item + open inventory: a tap closes like the coat button (keeps the item cursor).
-      if (closeInv && touchTapClosesInventory(ui)) setTouchTool("coat");
+      // Held item + open inventory: combine when the virtual cursor sits on another item;
+      // otherwise a tap closes like the coat button (keeps the item cursor for the scene).
+      const overItem = inventoryOccupiedAt(game, touch.x, touch.y);
+      if (closeInv && touchTapCombinesInventory(ui, overItem)) touch.confirm();
+      else if (closeInv && touchTapClosesInventory(ui, overItem)) setTouchTool("coat");
       // Otherwise a tap with Ok enabled acts like the Ok button (click at the virtual cursor).
       else if (okTap && touchTapConfirmsOk(ui, true)) touch.confirm();
       syncTouch(false);
