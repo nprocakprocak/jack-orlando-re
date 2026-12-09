@@ -214,6 +214,18 @@ body.has-game #stage:fullscreen canvas {
   image-rendering: var(--fs-render, pixelated) !important;
 }
 
+/* Portrait phone: canvas is sized for the swapped viewport, then rotated so the
+   game reads as landscape. Overflow stays visible so the pre-rotate layout box
+   is not clipped. */
+body.has-game #stage:fullscreen.fs-portrait-fallback {
+  overflow: visible;
+}
+
+body.has-game #stage:fullscreen.fs-portrait-fallback canvas {
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
 #zip-box {
   width: 100%;
 }

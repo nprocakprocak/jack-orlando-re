@@ -6,7 +6,7 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./constants";
 import { CODE_TO_DIK, DIK, keyChar, type Keyboard } from "./keyboard";
 import type { EngineLoop } from "./loop";
-import { clientToScreen, domButtonToMask, type Mouse, type Rect } from "./mouse";
+import { clientToScreenOn, domButtonToMask, type Mouse, type Rect } from "./mouse";
 
 type Unbind = () => void;
 
@@ -25,6 +25,8 @@ interface PointerLike extends Event {
 /** Element with a client rectangle (HTMLCanvasElement). */
 export interface RectTarget extends EventTarget {
   getBoundingClientRect(): Rect;
+  readonly offsetWidth: number;
+  readonly offsetHeight: number;
 }
 
 /** Keys the browser keeps for itself (dev tools, fullscreen). */
@@ -67,7 +69,7 @@ export function bindMouse(
   height = SCREEN_HEIGHT,
 ): Unbind {
   const pos = (e: PointerLike) => {
-    const p = clientToScreen(e.clientX, e.clientY, canvas.getBoundingClientRect(), width, height);
+    const p = clientToScreenOn(e.clientX, e.clientY, canvas, width, height);
     mouse.move(p.x, p.y);
   };
   const onMove = (e: Event) => pos(e as PointerLike);

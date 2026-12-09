@@ -1,7 +1,7 @@
 // Browser play session. The engine has no DOM: this module feeds it files, time, the mouse and the
 // keyboard, and draws what it returns. The page supplies the files and the status line.
 import { gameVolumeToLevel, Mixer, MUSIC_CHANNEL, MusicPlayer, WebAudioBackend } from "jack-orlando-re/audio";
-import { attachDisplay, clientToScreen, EngineLoop, runLoop, type FrameInfo } from "jack-orlando-re/core";
+import { attachDisplay, clientToScreenOn, EngineLoop, runLoop, type FrameInfo } from "jack-orlando-re/core";
 import { drawCursor } from "jack-orlando-re/cursor";
 import { GuiWindow, HAND_TIP } from "jack-orlando-re/gui";
 import {
@@ -353,7 +353,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   });
 
   function screenPos(e: PointerEvent): [number, number] {
-    const p = clientToScreen(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
+    const p = clientToScreenOn(e.clientX, e.clientY, canvas, SCREEN_W, SCREEN_H);
     return [Math.max(0, Math.min(SCREEN_W - 1, p.x)), Math.max(0, Math.min(SCREEN_H - 1, p.y))];
   }
 

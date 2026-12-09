@@ -45,6 +45,77 @@ export function clientToScreen(
   };
 }
 
+/** Element metrics for pointer mapping when the canvas may carry a CSS rotate. */
+export interface ScreenTarget {
+  getBoundingClientRect(): Rect;
+  readonly offsetWidth: number;
+  readonly offsetHeight: number;
+}
+
+/**
+ * Like clientToScreen, but undoes a 90° CSS rotate on the element. After rotate,
+ * getBoundingClientRect is the axis-aligned box (sides swapped); offsetWidth/Height
+ * stay the layout size. Used by the portrait fullscreen fallback in examples/play.
+ */
+export function clientToScreenOn(
+  clientX: number,
+  clientY: number,
+  el: ScreenTarget,
+  width = SCREEN_WIDTH,
+  height = SCREEN_HEIGHT,
+): { x: number; y: number } {
+  const ow = el.offsetWidth;
+  const oh = el.offsetHeight;
+  const rect = el.getBoundingClientRect();
+  if (ow < 1 || oh < 1) return clientToScreen(clientX, clientY, rect, width, height);
+
+  const turn = quarterTurn(el);
+  if (turn === 0) return clientToScreen(clientX, clientY, rect, width, height);
+
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  // rotate(90deg) CW: (lx,ly) -> (ly,-lx). Inverse: lx=-dy, ly=dx.
+  // rotate(-90deg) CCW: (lx,ly) -> (-ly,lx). Inverse: lx=dy, ly=-dx.
+  const localX = (turn > 0 ? -dy : dy) + ow / 2;
+  const localY = (turn > 0 ? dx : -dx) + oh / 2;
+  return clientToScreen(localX, localY, { left: 0, top: 0, width: ow, height: oh }, width, height);
+}
+
+/** 1 = rotate(90deg), -1 = rotate(-90deg), 0 = no quarter turn (or unknown). */
+function quarterTurn(el: ScreenTarget): -1 | 0 | 1 {
+  const node = el as ScreenTarget & { ownerDocument?: Document | null };
+  const view = node.ownerDocument?.defaultView;
+  if (!view || typeof view.getComputedStyle !== "function") return 0;
+  const m = parseCssMatrix(view.getComputedStyle(el as unknown as Element).transform);
+  if (!m) return 0;
+  if (Math.abs(m.a) > 0.01 || Math.abs(m.d) > 0.01) return 0;
+  if (m.b > 0.5 && m.c < -0.5) return 1;
+  if (m.b < -0.5 && m.c > 0.5) return -1;
+  return 0;
+}
+
+/** Reads a,b,c,d from `matrix(...)` or `matrix3d(...)`. */
+function parseCssMatrix(raw: string): { a: number; b: number; c: number; d: number } | null {
+  if (!raw || raw === "none") return null;
+  if (raw.startsWith("matrix3d(")) {
+    const parts = raw
+      .slice(9, -1)
+      .split(",")
+      .map((p) => Number(p.trim()));
+    if (parts.length < 6 || parts.some((n) => !Number.isFinite(n))) return null;
+    return { a: parts[0], b: parts[1], c: parts[4], d: parts[5] };
+  }
+  if (!raw.startsWith("matrix(")) return null;
+  const parts = raw
+    .slice(7, -1)
+    .split(",")
+    .map((p) => Number(p.trim()));
+  if (parts.length < 4 || parts.some((n) => !Number.isFinite(n))) return null;
+  return { a: parts[0], b: parts[1], c: parts[2], d: parts[3] };
+}
+
 /** DOM MouseEvent.button -> game button bit. */
 export function domButtonToMask(button: number): number {
   switch (button) {

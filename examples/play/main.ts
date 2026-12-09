@@ -7,7 +7,9 @@
 //
 // - JO_GAME_DIR, set before `npm run dev`, is served at /game/.
 // - F toggles browser fullscreen (fullscreen.ts). A short Esc stays in the game.
-//   Holding Esc leaves fullscreen. The canvas keeps its aspect.
+//   Holding Esc leaves fullscreen. The canvas keeps its aspect. On mobile,
+//   fullscreen also locks landscape when the browser allows it, otherwise the
+//   canvas is CSS-rotated while the phone stays portrait.
 // - When that directory has no game files, zip.ts shows the ZIP drop zone.
 // - The query string is read in query.ts.
 // - ui.ts wires the drop zone and the chrome dialogs.

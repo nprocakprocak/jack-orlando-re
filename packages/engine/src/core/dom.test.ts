@@ -46,6 +46,8 @@ describe("bindKeyboard", () => {
 describe("bindMouse", () => {
   class FakeCanvas extends EventTarget implements RectTarget {
     rect = { left: 100, top: 20, width: 1280, height: 960 };
+    offsetWidth = 1280;
+    offsetHeight = 960;
     getBoundingClientRect() {
       return this.rect;
     }

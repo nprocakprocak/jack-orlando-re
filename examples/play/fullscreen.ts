@@ -6,6 +6,12 @@
 // is the bar on either side. A second F leaves fullscreen: the :fullscreen
 // rules drop off and the page's own canvas size shows again.
 //
+// On mobile, enter tries screen.orientation.lock("landscape"). Android accepts
+// it in fullscreen. When the lock is refused (iOS) and the stage is still
+// portrait, the stage gets .fs-portrait-fallback: the canvas is laid out for
+// the swapped viewport and CSS-rotated 90deg so the game reads as landscape.
+// clientToScreenOn undoes that rotate for pointer hits.
+//
 // A short Esc stays with the game. Holding Esc leaves fullscreen. The browser
 // owns that hold. Firefox and Safari take it from requestFullscreen's
 // keyboardLock option. Chrome and Edge take it from keyboard.lock once
@@ -25,6 +31,7 @@ import { containDisplay } from "jack-orlando-re/core";
 const FIT_W = "--fs-w";
 const FIT_H = "--fs-h";
 const FIT_RENDER = "--fs-render";
+const PORTRAIT_FALLBACK = "fs-portrait-fallback";
 
 export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): () => void {
   const win = stage.ownerDocument.defaultView ?? window;
@@ -32,12 +39,14 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
 
   const layout = (): void => {
     if (doc.fullscreenElement !== stage) return;
+    syncPortraitFallback(stage);
     if (stage.clientWidth < 2 || stage.clientHeight < 2) return;
+    const portrait = stage.classList.contains(PORTRAIT_FALLBACK);
     const fitted = containDisplay({
       logicalWidth: canvas.width || 640,
       logicalHeight: canvas.height || 480,
-      availCssWidth: stage.clientWidth,
-      availCssHeight: stage.clientHeight,
+      availCssWidth: portrait ? stage.clientHeight : stage.clientWidth,
+      availCssHeight: portrait ? stage.clientWidth : stage.clientHeight,
       dpr: win.devicePixelRatio || 1,
     });
     canvas.style.setProperty(FIT_W, `${fitted.cssWidth}px`);
@@ -60,7 +69,13 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
   };
 
   const onFullscreen = (): void => {
-    if (doc.fullscreenElement !== stage) releaseEscape(doc);
+    if (doc.fullscreenElement !== stage) {
+      releaseEscape(doc);
+      unlockLandscape(win);
+      stage.classList.remove(PORTRAIT_FALLBACK);
+    } else {
+      void lockLandscape(win);
+    }
     layout();
     win.requestAnimationFrame(layout);
   };
@@ -70,16 +85,23 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
   win.addEventListener("keyup", onEscape, true);
   win.addEventListener("keydown", onKey);
   win.addEventListener("resize", layout);
+  win.addEventListener("orientationchange", layout);
   doc.addEventListener("fullscreenchange", onFullscreen);
+  const orientation = win.screen?.orientation;
+  orientation?.addEventListener?.("change", layout);
 
   return () => {
     unwatch();
     releaseEscape(doc);
+    unlockLandscape(win);
+    stage.classList.remove(PORTRAIT_FALLBACK);
     win.removeEventListener("keydown", onEscape, true);
     win.removeEventListener("keyup", onEscape, true);
     win.removeEventListener("keydown", onKey);
     win.removeEventListener("resize", layout);
+    win.removeEventListener("orientationchange", layout);
     doc.removeEventListener("fullscreenchange", onFullscreen);
+    orientation?.removeEventListener?.("change", layout);
   };
 }
 
@@ -111,12 +133,17 @@ export async function toggleFullscreen(stage: HTMLElement): Promise<void> {
 // and it has to follow a fullscreen that is already up.
 async function enterFullscreen(stage: HTMLElement): Promise<void> {
   const doc = stage.ownerDocument;
+  const win = doc.defaultView ?? window;
   try {
     await requestStageFullscreen(stage, { keyboardLock: "browser" });
   } catch {
     if (doc.fullscreenElement !== stage) await requestStageFullscreen(stage);
   }
-  if (doc.fullscreenElement === stage) await holdEscape(doc);
+  if (doc.fullscreenElement === stage) {
+    await holdEscape(doc);
+    await lockLandscape(win);
+    syncPortraitFallback(stage);
+  }
 }
 
 interface StageFullscreenOptions {
@@ -152,6 +179,42 @@ async function holdEscape(doc: Document): Promise<void> {
 
 function releaseEscape(doc: Document): void {
   escapeKeyboard(doc)?.unlock();
+}
+
+async function lockLandscape(win: Window): Promise<boolean> {
+  const orientation = win.screen?.orientation as ScreenOrientation | undefined;
+  if (typeof orientation?.lock !== "function") return false;
+  if (orientation.type.startsWith("landscape")) return true;
+  try {
+    await orientation.lock("landscape");
+    return true;
+  } catch {
+    // Already locked, or the browser refuses (common on iOS).
+    return orientation.type.startsWith("landscape");
+  }
+}
+
+function unlockLandscape(win: Window): void {
+  const orientation = win.screen?.orientation as ScreenOrientation | undefined;
+  try {
+    orientation?.unlock?.();
+  } catch {
+    // unlock can throw when nothing was locked.
+  }
+}
+
+/** CSS rotate fallback when the OS still shows a tall stage after fullscreen. */
+function syncPortraitFallback(stage: HTMLElement): void {
+  const doc = stage.ownerDocument;
+  if (doc.fullscreenElement !== stage) {
+    stage.classList.remove(PORTRAIT_FALLBACK);
+    return;
+  }
+  if (stage.clientWidth > 0 && stage.clientWidth < stage.clientHeight) {
+    stage.classList.add(PORTRAIT_FALLBACK);
+  } else {
+    stage.classList.remove(PORTRAIT_FALLBACK);
+  }
 }
 
 function watchResolution(win: Window, apply: () => void): () => void {
