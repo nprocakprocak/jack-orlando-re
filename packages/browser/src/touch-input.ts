@@ -27,6 +27,17 @@ export function touchTapClosesInventory(ui: { coatOpen: boolean; held: boolean }
   return !!(ui?.coatOpen && ui.held);
 }
 
+/**
+ * Virtual drag layer is live and Ok is enabled: a tap (not drag) should fire Ok
+ * at the drawn cursor. Finger taps that already reach the game are left alone.
+ */
+export function touchTapConfirmsOk(
+  ui: { usable: boolean } | null | undefined,
+  dragOverlay: boolean,
+): boolean {
+  return !!(dragOverlay && ui?.usable);
+}
+
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }

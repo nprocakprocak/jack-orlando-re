@@ -63,7 +63,13 @@ import {
 } from "jack-orlando-re/start";
 import { WebAudioMovieSink, type MoviePlayer } from "jack-orlando-re/video";
 import { holdSlotKey } from "./slot-key";
-import { TouchInput, TOUCH_VERB, touchTapClosesInventory, type TouchTool } from "./touch-input";
+import {
+  TouchInput,
+  TOUCH_VERB,
+  touchTapClosesInventory,
+  touchTapConfirmsOk,
+  type TouchTool,
+} from "./touch-input";
 
 export type { TouchTool } from "./touch-input";
 
@@ -215,6 +221,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let touchHeld = false;
   /** Stroke began with inventory open and an item held — tap-up may close like the coat button. */
   let touchCloseInvStroke = false;
+  /** Stroke began while the virtual drag layer swallowed taps — tap-up may fire Ok. */
+  let touchOkStroke = false;
   let lastTouchUsable: boolean | null = null;
   let lastTouchUiKey = "";
   let touchUsableCb: ((usable: boolean) => void) | null = null;
@@ -527,6 +535,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
         touchHeld = true;
         // Latch before the pick-release: only a later stroke (item already held) may close.
         touchCloseInvStroke = touchTapClosesInventory(game?.touchUi());
+        // Only when this stroke's taps would be swallowed by the virtual cursor.
+        touchOkStroke = touch.dragOverlay;
         touch.pointerDown(sx, sy);
         const modal = touchModal();
         // Drag overlay swallows taps; when suspended (cursor hidden) the finger clicks.
@@ -553,9 +563,14 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       const { dragged } = touch.pointerUp();
       touchHeld = false;
       const closeInv = touchCloseInvStroke && !dragged;
+      const okTap = touchOkStroke && !dragged;
       touchCloseInvStroke = false;
+      touchOkStroke = false;
+      const ui = game?.touchUi();
       // Held item + open inventory: a tap closes like the coat button (keeps the item cursor).
-      if (closeInv && touchTapClosesInventory(game?.touchUi())) setTouchTool("coat");
+      if (closeInv && touchTapClosesInventory(ui)) setTouchTool("coat");
+      // Otherwise a tap with Ok enabled acts like the Ok button (click at the virtual cursor).
+      else if (okTap && touchTapConfirmsOk(ui, true)) touch.confirm();
       syncTouch(false);
       return;
     }
@@ -564,6 +579,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   listen(window, "pointercancel", () => {
     touchHeld = false;
     touchCloseInvStroke = false;
+    touchOkStroke = false;
     touch?.pointerUp();
     Object.assign(input, { down: false, right: false, middle: false });
   });

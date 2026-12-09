@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { PlayInput } from "jack-orlando-re/play";
-import { TouchInput, TOUCH_DRAG_PX, touchTapClosesInventory } from "./touch-input";
+import {
+  TouchInput,
+  TOUCH_DRAG_PX,
+  touchTapClosesInventory,
+  touchTapConfirmsOk,
+} from "./touch-input";
 
 function input(): PlayInput {
   return { x: 0, y: 0, pressed: false, down: false, inWindow: false };
@@ -12,6 +17,15 @@ describe("touchTapClosesInventory", () => {
     expect(touchTapClosesInventory({ coatOpen: true, held: false })).toBe(false);
     expect(touchTapClosesInventory({ coatOpen: false, held: true })).toBe(false);
     expect(touchTapClosesInventory(null)).toBe(false);
+  });
+});
+
+describe("touchTapConfirmsOk", () => {
+  it("is true only when Ok is usable and the virtual drag layer is live", () => {
+    expect(touchTapConfirmsOk({ usable: true }, true)).toBe(true);
+    expect(touchTapConfirmsOk({ usable: false }, true)).toBe(false);
+    expect(touchTapConfirmsOk({ usable: true }, false)).toBe(false);
+    expect(touchTapConfirmsOk(null, true)).toBe(false);
   });
 });
 
