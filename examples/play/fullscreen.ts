@@ -8,9 +8,13 @@
 //
 // On mobile, enter tries screen.orientation.lock("landscape"). Android accepts
 // it in fullscreen. When the lock is refused (iOS) and the stage is still
-// portrait, the stage gets .fs-portrait-fallback: the canvas is laid out for
-// the swapped viewport and CSS-rotated 90deg so the game reads as landscape.
-// clientToScreenOn undoes that rotate for pointer hits.
+// portrait, the stage gets .fs-portrait-fallback: .fs-play (canvas + tool rails)
+// is laid out for the swapped viewport and CSS-rotated 90deg so the game reads
+// as landscape. Side chrome stays symmetric so the canvas center is the rotate
+// origin; clientToScreenOn undoes that rotate for pointer hits.
+//
+// On a touchscreen, the eight tool buttons move into left/right rails beside
+// the canvas for the duration of fullscreen, then return to .tool-palette.
 //
 // A short Esc stays with the game. Holding Esc leaves fullscreen. The browser
 // owns that hold. Firefox and Safari take it from requestFullscreen's
@@ -32,6 +36,9 @@ const FIT_W = "--fs-w";
 const FIT_H = "--fs-h";
 const FIT_RENDER = "--fs-render";
 const PORTRAIT_FALLBACK = "fs-portrait-fallback";
+/** Matches .tool-toggle width; left and right rails stay equal so rotate is centered. */
+const TOOL_RAIL_W = 66;
+const TOOL_RAIL_GAP = 12;
 
 export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): () => void {
   const win = stage.ownerDocument.defaultView ?? window;
@@ -42,11 +49,15 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
     syncPortraitFallback(stage);
     if (stage.clientWidth < 2 || stage.clientHeight < 2) return;
     const portrait = stage.classList.contains(PORTRAIT_FALLBACK);
+    const touchRails = doc.body.classList.contains("touchscreen");
+    const side = touchRails ? 2 * (TOOL_RAIL_W + TOOL_RAIL_GAP) : 0;
+    const availW = (portrait ? stage.clientHeight : stage.clientWidth) - side;
+    const availH = portrait ? stage.clientWidth : stage.clientHeight;
     const fitted = containDisplay({
       logicalWidth: canvas.width || 640,
       logicalHeight: canvas.height || 480,
-      availCssWidth: portrait ? stage.clientHeight : stage.clientWidth,
-      availCssHeight: portrait ? stage.clientWidth : stage.clientHeight,
+      availCssWidth: Math.max(1, availW),
+      availCssHeight: Math.max(1, availH),
       dpr: win.devicePixelRatio || 1,
     });
     canvas.style.setProperty(FIT_W, `${fitted.cssWidth}px`);
@@ -69,13 +80,15 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
   };
 
   const onFullscreen = (): void => {
-    if (doc.fullscreenElement !== stage) {
+    const active = doc.fullscreenElement === stage;
+    if (!active) {
       releaseEscape(doc);
       unlockLandscape(win);
       stage.classList.remove(PORTRAIT_FALLBACK);
     } else {
       void lockLandscape(win);
     }
+    placeFsTools(stage, active);
     layout();
     win.requestAnimationFrame(layout);
   };
@@ -94,6 +107,7 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
     unwatch();
     releaseEscape(doc);
     unlockLandscape(win);
+    placeFsTools(stage, false);
     stage.classList.remove(PORTRAIT_FALLBACK);
     win.removeEventListener("keydown", onEscape, true);
     win.removeEventListener("keyup", onEscape, true);
@@ -143,6 +157,7 @@ async function enterFullscreen(stage: HTMLElement): Promise<void> {
     await holdEscape(doc);
     await lockLandscape(win);
     syncPortraitFallback(stage);
+    placeFsTools(stage, true);
   }
 }
 
@@ -215,6 +230,36 @@ function syncPortraitFallback(stage: HTMLElement): void {
   } else {
     stage.classList.remove(PORTRAIT_FALLBACK);
   }
+}
+
+/** Move the touch palette into left/right rails beside the canvas, or restore it. */
+function placeFsTools(stage: HTMLElement, inFullscreen: boolean): void {
+  const doc = stage.ownerDocument;
+  if (!doc.body.classList.contains("touchscreen")) return;
+  const palette = doc.querySelector(".tool-palette");
+  const left = stage.querySelector(".fs-tool-rail--left");
+  const right = stage.querySelector(".fs-tool-rail--right");
+  if (!(palette instanceof HTMLElement) || !(left instanceof HTMLElement) || !(right instanceof HTMLElement)) {
+    return;
+  }
+
+  const buttons = [...doc.querySelectorAll(".tool-toggle")].filter(
+    (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
+  );
+  if (inFullscreen) {
+    for (const btn of buttons) {
+      (btn.dataset.fsSide === "right" ? right : left).appendChild(btn);
+    }
+    left.setAttribute("aria-hidden", "false");
+    right.setAttribute("aria-hidden", "false");
+    return;
+  }
+
+  const leftBtns = buttons.filter((b) => b.dataset.fsSide === "left");
+  const rightBtns = buttons.filter((b) => b.dataset.fsSide === "right");
+  for (const btn of [...leftBtns, ...rightBtns]) palette.appendChild(btn);
+  left.setAttribute("aria-hidden", "true");
+  right.setAttribute("aria-hidden", "true");
 }
 
 function watchResolution(win: Window, apply: () => void): () => void {

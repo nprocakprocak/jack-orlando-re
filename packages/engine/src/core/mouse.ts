@@ -53,9 +53,10 @@ export interface ScreenTarget {
 }
 
 /**
- * Like clientToScreen, but undoes a 90° CSS rotate on the element. After rotate,
- * getBoundingClientRect is the axis-aligned box (sides swapped); offsetWidth/Height
- * stay the layout size. Used by the portrait fullscreen fallback in examples/play.
+ * Like clientToScreen, but undoes a 90° CSS rotate on the element or an ancestor.
+ * After rotate, getBoundingClientRect is the axis-aligned box (sides swapped);
+ * offsetWidth/Height stay the layout size. Correct when the rotation origin is the
+ * element's center (symmetric side chrome in examples/play fullscreen).
  */
 export function clientToScreenOn(
   clientX: number,
@@ -88,11 +89,21 @@ function quarterTurn(el: ScreenTarget): -1 | 0 | 1 {
   const node = el as ScreenTarget & { ownerDocument?: Document | null };
   const view = node.ownerDocument?.defaultView;
   if (!view || typeof view.getComputedStyle !== "function") return 0;
-  const m = parseCssMatrix(view.getComputedStyle(el as unknown as Element).transform);
-  if (!m) return 0;
-  if (Math.abs(m.a) > 0.01 || Math.abs(m.d) > 0.01) return 0;
-  if (m.b > 0.5 && m.c < -0.5) return 1;
-  if (m.b < -0.5 && m.c > 0.5) return -1;
+  let cur: Element | null = el as unknown as Element;
+  for (let depth = 0; cur && depth < 8; depth++, cur = cur.parentElement) {
+    const m = parseCssMatrix(view.getComputedStyle(cur).transform);
+    if (!m) continue;
+    if (Math.abs(m.a) > 0.01 || Math.abs(m.d) > 0.01) continue;
+    if (m.b > 0.5 && m.c < -0.5) return 1;
+    if (m.b < -0.5 && m.c > 0.5) return -1;
+  }
+  // Swapped AABB without a readable matrix: assume the CW rotate used by play.
+  const ow = el.offsetWidth;
+  const oh = el.offsetHeight;
+  const aabb = el.getBoundingClientRect();
+  if (Math.abs(aabb.width - oh) <= 2 && Math.abs(aabb.height - ow) <= 2 && Math.abs(ow - oh) > 2) {
+    return 1;
+  }
   return 0;
 }
 

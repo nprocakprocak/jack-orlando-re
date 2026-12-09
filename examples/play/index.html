@@ -17,7 +17,21 @@
 
       <div class="play-area">
         <div id="stage" class="frame">
-          <canvas id="screen" width="640" height="480"></canvas>
+          <div class="fs-play">
+            <div
+              class="fs-tool-rail fs-tool-rail--left"
+              role="group"
+              aria-label="In-game tools"
+              aria-hidden="true"
+            ></div>
+            <canvas id="screen" width="640" height="480"></canvas>
+            <div
+              class="fs-tool-rail fs-tool-rail--right"
+              role="group"
+              aria-label="In-game tools"
+              aria-hidden="true"
+            ></div>
+          </div>
         </div>
 
         <div id="zip-box" hidden>
@@ -44,6 +58,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-fs-side="left"
           data-touch-tool="coat"
           aria-label="Coat"
           aria-pressed="false"
@@ -51,18 +66,40 @@
         >
           <img src="./assets/icons/detective.png" alt="" width="29" height="29" />
         </button>
-        <button class="tool-toggle" type="button" data-touch-action="exit" aria-label="Exit" title="Exit">
+        <button
+          class="tool-toggle"
+          type="button"
+          data-fs-side="left"
+          data-touch-action="exit"
+          aria-label="Exit"
+          title="Exit"
+        >
           <img src="./assets/icons/exit.png" alt="" width="29" height="29" />
         </button>
-        <button class="tool-toggle" type="button" data-touch-action="map" aria-label="Mini map" title="Mini map">
+        <button
+          class="tool-toggle"
+          type="button"
+          data-fs-side="left"
+          data-touch-action="map"
+          aria-label="Mini map"
+          title="Mini map"
+        >
           <img src="./assets/icons/map.png" alt="" width="29" height="29" />
         </button>
-        <button class="tool-toggle" type="button" data-touch-action="fullscreen" aria-label="Fullscreen" title="Fullscreen">
+        <button
+          class="tool-toggle"
+          type="button"
+          data-fs-side="left"
+          data-touch-action="fullscreen"
+          aria-label="Fullscreen"
+          title="Fullscreen"
+        >
           <img src="./assets/icons/fullscreen.png" alt="" width="29" height="29" />
         </button>
         <button
           class="tool-toggle"
           type="button"
+          data-fs-side="right"
           data-touch-tool="look"
           aria-label="Look"
           aria-pressed="false"
@@ -73,6 +110,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-fs-side="right"
           data-touch-tool="take"
           aria-label="Take"
           aria-pressed="false"
@@ -83,6 +121,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-fs-side="right"
           data-touch-tool="shoot"
           aria-label="Use the Colt"
           aria-pressed="false"
@@ -93,6 +132,7 @@
         <button
           class="tool-toggle"
           type="button"
+          data-fs-side="right"
           data-touch-tool="hit"
           aria-label="Fight"
           aria-pressed="false"

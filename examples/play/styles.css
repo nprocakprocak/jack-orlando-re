@@ -186,6 +186,15 @@ body.start #stage canvas {
 
 /* body.has-game #stage sets display:block; match that specificity so flex
    centering wins while the stage is the fullscreen element. */
+/* Outside fullscreen the wrapper is transparent to layout so the frame hugs the canvas. */
+.fs-play {
+  display: contents;
+}
+
+.fs-tool-rail {
+  display: none;
+}
+
 body.has-game #stage:fullscreen {
   background: #000;
   cursor: none;
@@ -204,6 +213,15 @@ body.has-game #stage:fullscreen {
   height: 100%;
 }
 
+body.has-game #stage:fullscreen .fs-play {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  line-height: normal;
+}
+
 body.has-game #stage:fullscreen canvas {
   flex: none;
   width: var(--fs-w) !important;
@@ -214,16 +232,37 @@ body.has-game #stage:fullscreen canvas {
   image-rendering: var(--fs-render, pixelated) !important;
 }
 
-/* Portrait phone: canvas is sized for the swapped viewport, then rotated so the
-   game reads as landscape. Overflow stays visible so the pre-rotate layout box
-   is not clipped. */
+body.touchscreen.has-game #stage:fullscreen .fs-tool-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 66px;
+  z-index: 2;
+  cursor: pointer;
+}
+
+body.touchscreen.has-game #stage:fullscreen .fs-tool-rail .tool-toggle {
+  cursor: pointer;
+  flex: none;
+}
+
+/* Portrait phone: the play cluster (rails + canvas) is sized for the swapped
+   viewport, then rotated so the game reads as landscape. Side rails stay equal
+   width so the canvas center is the rotate origin. */
 body.has-game #stage:fullscreen.fs-portrait-fallback {
   overflow: visible;
 }
 
-body.has-game #stage:fullscreen.fs-portrait-fallback canvas {
+body.has-game #stage:fullscreen.fs-portrait-fallback .fs-play {
   transform: rotate(90deg);
   transform-origin: center center;
+}
+
+body.touchscreen:has(#stage:fullscreen) .tool-palette {
+  display: none;
 }
 
 #zip-box {
