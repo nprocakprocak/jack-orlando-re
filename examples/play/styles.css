@@ -100,10 +100,16 @@ button {
   width: min(640px, calc(100vw - 32px));
 }
 
+/* After mount, attachDisplay picks the canvas CSS size. Hug that box so the
+   frame stays 4:3 instead of staying full play-area width with a shorter canvas. */
+body.has-game .play-area {
+  width: fit-content;
+  max-width: min(640px, calc(100vw - 32px));
+}
+
 .frame {
   width: 100%;
   aspect-ratio: 4 / 3;
-  min-height: 300px;
   position: relative;
   background: var(--panel);
   backdrop-filter: blur(4px);
@@ -145,19 +151,20 @@ button {
   display: none;
   margin: 0;
   overflow: hidden;
-  aspect-ratio: auto;
-  min-height: 0;
   line-height: 0;
 }
 
 body.has-game #stage {
   display: block;
+  width: fit-content;
+  max-width: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
 }
 
 #stage canvas {
   display: block;
-  width: 100%;
-  height: auto;
+  /* Buffer attrs or attachDisplay set the CSS box; do not stretch to the stage. */
   max-width: none;
   margin: 0;
   border: 0;
@@ -339,6 +346,13 @@ body.has-game #stage:fullscreen canvas {
   }
 }
 
+/* Eight 66px buttons + gaps need ~598px; wrap as two rows of four. */
+@media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+  .tool-palette {
+    max-width: calc(4 * 66px + 3 * 10px);
+  }
+}
+
 .tool-toggle {
   width: 66px;
   height: 56px;
@@ -361,8 +375,8 @@ body.has-game #stage:fullscreen canvas {
 }
 
 .tool-toggle img {
-  width: 29px;
-  height: 29px;
+  width: 35px;
+  height: 35px;
   object-fit: contain;
   pointer-events: none;
   opacity: 0.88;
@@ -370,13 +384,6 @@ body.has-game #stage:fullscreen canvas {
   transition:
     opacity 0.16s ease,
     filter 0.16s ease;
-}
-
-.tool-toggle.tool-label {
-  font-family: "Special Elite", "Courier New", monospace;
-  font-size: 18px;
-  letter-spacing: 0.04em;
-  color: #e8d4b0;
 }
 
 .tool-toggle:disabled,
@@ -436,10 +443,6 @@ body.touchscreen .tool-toggle:hover:not([aria-pressed="true"]):not(:disabled) {
   color: #c8b18b;
   border-color: rgba(200, 164, 106, 0.55);
   background: rgba(12, 11, 11, 0.82);
-}
-
-body.touchscreen .tool-toggle.tool-label:hover:not([aria-pressed="true"]):not(:disabled) {
-  color: #e8d4b0;
 }
 
 body.touchscreen .tool-toggle:hover:not([aria-pressed="true"]) img {
@@ -675,6 +678,7 @@ kbd {
   .tool-palette {
     gap: 7px;
     margin-top: 22px;
+    max-width: calc(4 * 54px + 3 * 7px);
   }
 
   .tool-toggle {
@@ -683,7 +687,7 @@ kbd {
   }
 
   .tool-toggle img {
-    width: 25px;
-    height: 25px;
+    width: 30px;
+    height: 30px;
   }
 }

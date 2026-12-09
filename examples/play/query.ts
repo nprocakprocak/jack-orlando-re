@@ -9,7 +9,7 @@
 // present replaces only that one value.
 //
 // `scale` is deliberately not handled here. attachDisplay, which mountPlayer
-// calls, reads ?scale= from the page URL on its own.
+// calls, reads ?scale= from the page URL on its own (default: smooth).
 //
 // The first mount may skip the start screen. A later mount (a ZIP chosen
 // while a session is already up) must not: the running session returns to

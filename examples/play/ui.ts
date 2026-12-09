@@ -35,12 +35,6 @@ export function bindPlayUi(): void {
 export function bindTouchPlayer(player: PlayerHandle): void {
   if (!isTouchscreen()) return;
   touchTarget = player;
-  const ok = document.getElementById("touch-ok");
-  if (ok instanceof HTMLButtonElement) ok.disabled = true;
-  player.onTouchUsable((usable) => {
-    if (touchTarget !== player) return;
-    if (ok instanceof HTMLButtonElement) ok.disabled = !usable;
-  });
   player.onTouchUi((ui) => {
     if (touchTarget !== player) return;
     syncCoatButton(ui);
@@ -51,15 +45,14 @@ function bindTouchControls(): void {
   const buttons = [...document.querySelectorAll(".tool-toggle")].filter(
     (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
   );
-  const ok = document.getElementById("touch-ok");
   const stage = document.getElementById("stage");
 
   let lastCoatToggleMs = 0;
   for (const button of buttons) {
-    if (button.id === "touch-ok") continue;
     button.addEventListener("click", () => {
       button.blur();
       const action = button.dataset.touchAction;
+      if (action === "exit") return;
       if (action === "fullscreen" && stage) {
         void toggleFullscreen(stage);
         return;
@@ -87,14 +80,6 @@ function bindTouchControls(): void {
       }
       setPressed(buttons, tool);
       touchTarget?.setTouchTool(tool);
-    });
-  }
-
-  if (ok instanceof HTMLButtonElement) {
-    ok.addEventListener("click", () => {
-      ok.blur();
-      if (ok.disabled) return;
-      touchTarget?.confirmTouch();
     });
   }
 }

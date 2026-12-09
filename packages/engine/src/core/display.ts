@@ -1,12 +1,9 @@
 // Display sizing for the 640x480 canvas on HiDPI screens.
-// Problem: a canvas shown at 640 CSS px on a screen with devicePixelRatio 1.25 covers 800
-// device pixels, i.e. every game pixel is 1.25 device pixels wide. With
-// `image-rendering: pixelated` some pixels get 1 device pixel and some 2, so thin text
-// (movie subtitles, pressed dialog options) looks uneven. The original game ran in a
-// fullscreen DirectDraw mode where the monitor scaled the picture smoothly.
-// Fix: choose the CSS size so the canvas covers a whole number of device pixels per game
-// pixel (pixelated, crisp). If no integer factor is close enough to the wanted size, show
-// the canvas at the wanted size with smooth scaling instead (like the monitor scaler did).
+// Default mode is smooth: CSS size follows the wanted width (capped by maxCssWidth),
+// with bilinear scaling like the original monitor scaler. `auto` instead prefers an
+// integer device-pixel scale when it still fills enough of the wanted size (crisp
+// `pixelated`); otherwise it falls back to smooth. `integer` always uses a whole
+// factor. Exact integer scales stay pixelated in every mode.
 
 export type ScaleMode = "auto" | "integer" | "smooth";
 
@@ -41,7 +38,7 @@ const EPS = 1e-6;
 export function computeDisplay(input: DisplayInput): DisplayLayout {
   const { logicalWidth: lw, logicalHeight: lh } = input;
   const dpr = input.dpr > 0 && Number.isFinite(input.dpr) ? input.dpr : 1;
-  const mode = input.mode ?? "auto";
+  const mode = input.mode ?? "smooth";
   const wantedCss = Math.max(1, Math.min(input.targetCssWidth, input.maxCssWidth));
   const wantedDevice = wantedCss * dpr;
   const ratio = wantedDevice / lw;
@@ -58,6 +55,7 @@ export function computeDisplay(input: DisplayInput): DisplayLayout {
     scale = Math.max(1, scale);
     smooth = false;
   } else {
+    // mode === "auto"
     smooth = scale < 1 || scale / ratio < MIN_INTEGER_FILL;
   }
 
@@ -70,10 +68,10 @@ export function computeDisplay(input: DisplayInput): DisplayLayout {
   return { cssWidth: (lw * scale) / dpr, cssHeight: (lh * scale) / dpr, scale, smooth: false };
 }
 
-/** Reads `?scale=auto|integer|smooth` (anything else = auto). */
+/** Reads `?scale=auto|integer|smooth` (anything else = smooth). */
 export function parseScaleMode(search: string): ScaleMode {
   const v = new URLSearchParams(search).get("scale");
-  return v === "integer" || v === "smooth" ? v : "auto";
+  return v === "integer" || v === "smooth" || v === "auto" ? v : "smooth";
 }
 
 export interface DisplayOptions {

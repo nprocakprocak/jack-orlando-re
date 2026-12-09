@@ -19,22 +19,33 @@ describe("computeDisplay", () => {
       smooth: false,
     });
   });
-  it("dpr 1.25: integer 1x covers 80% of wanted -> crisp 512 CSS px", () => {
+  it("default smooth: non-integer dpr keeps the wanted CSS size", () => {
     const l = computeDisplay({ ...base, dpr: 1.25 });
+    expect(l).toMatchObject({ cssWidth: 640, smooth: true });
+    expect(l.scale).toBeCloseTo(1.25);
+  });
+  it("default smooth: narrow window caps width without an integer shrink", () => {
+    const l = computeDisplay({ ...base, dpr: 2, maxCssWidth: 426 });
+    expect(l.smooth).toBe(true);
+    expect(l.cssWidth).toBe(426);
+    expect(l.cssHeight).toBe(319.5);
+  });
+  it("auto: dpr 1.25 integer 1x covers 80% of wanted -> crisp 512 CSS px", () => {
+    const l = computeDisplay({ ...base, dpr: 1.25, mode: "auto" });
     expect(l).toMatchObject({ cssWidth: 512, cssHeight: 384, scale: 1, smooth: false });
     expect(l.cssWidth * 1.25).toBe(640);
   });
-  it("dpr 1.5: 1x would shrink to 67% -> smooth at the wanted size", () => {
-    const l = computeDisplay({ ...base, dpr: 1.5 });
+  it("auto: dpr 1.5 1x would shrink to 67% -> smooth at the wanted size", () => {
+    const l = computeDisplay({ ...base, dpr: 1.5, mode: "auto" });
     expect(l.smooth).toBe(true);
     expect(l.cssWidth).toBe(640);
     expect(l.scale).toBeCloseTo(1.5);
   });
-  it("dpr 1.75 -> smooth", () => {
-    expect(computeDisplay({ ...base, dpr: 1.75 }).smooth).toBe(true);
+  it("auto: dpr 1.75 -> smooth", () => {
+    expect(computeDisplay({ ...base, dpr: 1.75, mode: "auto" }).smooth).toBe(true);
   });
-  it("dpr 2.5: 2x is 80% -> crisp", () => {
-    expect(computeDisplay({ ...base, dpr: 2.5 })).toMatchObject({
+  it("auto: dpr 2.5 2x is 80% -> crisp", () => {
+    expect(computeDisplay({ ...base, dpr: 2.5, mode: "auto" })).toMatchObject({
       scale: 2,
       smooth: false,
       cssWidth: 512,
@@ -119,7 +130,8 @@ describe("parseScaleMode", () => {
   it("reads ?scale=", () => {
     expect(parseScaleMode("?mute=1&scale=smooth")).toBe("smooth");
     expect(parseScaleMode("?scale=integer")).toBe("integer");
-    expect(parseScaleMode("?scale=foo")).toBe("auto");
-    expect(parseScaleMode("")).toBe("auto");
+    expect(parseScaleMode("?scale=auto")).toBe("auto");
+    expect(parseScaleMode("?scale=foo")).toBe("smooth");
+    expect(parseScaleMode("")).toBe("smooth");
   });
 });
