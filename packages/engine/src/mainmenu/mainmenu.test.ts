@@ -229,6 +229,15 @@ describe("MenuWindow", () => {
     expect(w.hit(WINDOW_X + 100, WINDOW_Y + 95)).toBe(-1);
   });
 
+  it("without Introduction: three buttons Start, Load, Quit on their usual Y slots", () => {
+    const noIntro = new MenuWindow(blockFont(), bg, MAIN_MENU_TEXTS_PL, { introButton: false });
+    expect([...noIntro.names]).toEqual(["Start", "Load", "Quit"]);
+    expect([...noIntro.buttonYs]).toEqual([98, 136, 174]);
+    expect(noIntro.hit(...buttonCenter(0))).toBe(-1);
+    expect(noIntro.hit(...buttonCenter(1))).toBe(0);
+    expect(noIntro.hit(...buttonCenter(3))).toBe(2);
+  });
+
   it("open blend: level 0 is the background, 30 almost the window", () => {
     w.showLevel(0);
     expect(px(w.body, 100, 150)).toBe(BG);
@@ -458,6 +467,16 @@ describe("MainMenu flow", () => {
   it("English texts can be used", () => {
     const m = menuAt([], { texts: MAIN_MENU_TEXTS_EN });
     expect(m.phase).toBe("menu");
+  });
+
+  it("without Introduction: Enter chooses New game", () => {
+    const ev: MainMenuEvent[] = [];
+    const m = menuAt(ev, { introButton: false });
+    m.keyDown("Enter");
+    m.keyUp("Enter");
+    runUntil(m, "loading");
+    expect(m.chosen).toBe("Start");
+    expect(results(ev)).toEqual(["newGame"]);
   });
 });
 

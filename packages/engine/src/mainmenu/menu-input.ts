@@ -1,7 +1,6 @@
 // Pointer and keys of the open main menu.
 
 import type { MenuFields } from "./menu-state";
-import { BUTTON_NAMES } from "./window";
 
 export function pointerDown(this: MenuFields, x: number, y: number): void {
   this.pointerMove(x, y);
@@ -19,10 +18,10 @@ export function pointerUp(this: MenuFields, x: number, y: number): void {
   const i = this.pressed;
   this.pressed = -1;
   this.pressedOver = false;
-  if (this.window!.hit(this.mouseX, this.mouseY) === i) this.choose(BUTTON_NAMES[i]);
+  if (this.window!.hit(this.mouseX, this.mouseY) === i) this.choose(this.window!.names[i]);
 }
 
-/** Enter = button 1 ("Introduction"), sunken until released; Esc = "/0" -> quit. KeyboardEvent.key names. */
+/** Enter = first button (Introduction, or New game without INTRO.AVX); Esc = "/0" -> quit. */
 export function keyDown(this: MenuFields, key: string): void {
   if (this.phase !== "menu") return;
   if (key === "Escape") this.choose(null);
@@ -35,5 +34,5 @@ export function keyDown(this: MenuFields, key: string): void {
 
 export function keyUp(this: MenuFields, key: string): void {
   if (this.phase !== "menu" || key !== "Enter" || !this.enterHeld) return;
-  this.choose(BUTTON_NAMES[0]);
+  this.choose(this.window!.names[0]);
 }

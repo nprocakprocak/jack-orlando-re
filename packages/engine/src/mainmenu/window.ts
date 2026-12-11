@@ -43,6 +43,18 @@ export const BLEND_STEP = 3;
 export const BLEND_MAX = 30;
 export const BLEND_STEPS = BLEND_MAX / BLEND_STEP + 1;
 
+export type MenuWindowOptions = {
+  /** When false, omit Introduction (no INTRO.AVX). Default true. [engine] */
+  introButton?: boolean;
+};
+
+/** Visible button names and their Y positions inside the window. */
+export function menuButtons(introButton = true): { names: ButtonName[]; ys: number[] } {
+  if (introButton) return { names: [...BUTTON_NAMES], ys: [...BUTTON_YS] };
+  // Keep Start/Load/Quit on their Launcher_Run Y slots; leave the Introduction row empty.
+  return { names: ["Start", "Load", "Quit"], ys: [BUTTON_YS[1], BUTTON_YS[2], BUTTON_YS[3]] };
+}
+
 /**
  * Blit_TintRect16: the rectangle's non-zero pixels move `level`/32 of the way to `color` (the tables of
  * / blend565). tints (0, 0, w - 4, h - 4) of the window — 4 px short of the right and
@@ -70,18 +82,21 @@ export class MenuWindow {
   readonly built: Surface16;
   /** what the window sprite shows now (open/close blends) */
   readonly body: Surface16;
+  /** Gui_NameIs names in draw order */
+  readonly names: readonly ButtonName[];
+  /** Y of each button inside the window */
+  readonly buttonYs: readonly number[];
   private readonly labels: Uint8Array[];
-  /** pixels of the four button sprites, raised and sunken */
+  /** pixels of the button sprites, raised and sunken */
   private readonly raised: Surface16[];
   private readonly sunken: Surface16[];
 
-  constructor(
-    readonly font: Font,
-    background: Surface16,
-    texts: MainMenuTexts,
-  ) {
+  constructor(readonly font: Font, background: Surface16, texts: MainMenuTexts, opts: MenuWindowOptions = {}) {
     const w = WINDOW_W;
     const h = WINDOW_H;
+    const { names, ys } = menuButtons(opts.introButton !== false);
+    this.names = names;
+    this.buttonYs = ys;
     this.scene = createSurface(w, h);
     blitCopy(background, WINDOW_X, WINDOW_Y, w, h, this.scene, 0, 0);
     const s = createSurface(w, h);
@@ -100,16 +115,22 @@ export class MenuWindow {
     drawText(s, font, title, tx, TITLE_Y, COLOR_OUTLINE_BLACK, COLOR_YELLOW);
     this.built = s;
     this.body = createSurface(w, h);
-    this.labels = [texts.intro, texts.newGame, texts.load, texts.quit].map(menuBytes);
-    this.raised = BUTTON_YS.map((_, i) => this.button(i, false));
-    this.sunken = BUTTON_YS.map((_, i) => this.button(i, true));
+    const caption: Record<ButtonName, string> = {
+      Intro: texts.intro,
+      Start: texts.newGame,
+      Load: texts.load,
+      Quit: texts.quit,
+    };
+    this.labels = names.map((n) => menuBytes(caption[n]));
+    this.raised = ys.map((_, i) => this.button(i, false));
+    this.sunken = ys.map((_, i) => this.button(i, true));
     this.showLevel(0);
   }
 
   /** Gui_DrawButton with the window tint flag set. */
   private button(i: number, sunk: boolean): Surface16 {
     const b = createSurface(BUTTON_W, BUTTON_H);
-    blitCopy(this.scene, BUTTON_X, BUTTON_YS[i], BUTTON_W, BUTTON_H, b, 0, 0);
+    blitCopy(this.scene, BUTTON_X, this.buttonYs[i], BUTTON_W, BUTTON_H, b, 0, 0);
     drawButtonFrame(b, 0, 0, BUTTON_W, BUTTON_H, sunk);
     const label = this.labels[i];
     const tx = centerOffset(BUTTON_W, textWidth(this.font, label));
@@ -125,8 +146,8 @@ export class MenuWindow {
   hit(x: number, y: number): number {
     const mx = x - WINDOW_X - BUTTON_X;
     if (mx < 0 || mx >= BUTTON_W) return -1;
-    for (let i = 0; i < BUTTON_YS.length; i++) {
-      const my = y - WINDOW_Y - BUTTON_YS[i];
+    for (let i = 0; i < this.buttonYs.length; i++) {
+      const my = y - WINDOW_Y - this.buttonYs[i];
       if (my >= 0 && my < BUTTON_H) return i;
     }
     return -1;
@@ -150,7 +171,7 @@ export class MenuWindow {
   }
 
   drawButtons(screen: Surface16, pressed: number): void {
-    BUTTON_YS.forEach((y, i) => {
+    this.buttonYs.forEach((y, i) => {
       const b = i === pressed ? this.sunken[i] : this.raised[i];
       blitCopy(b, 0, 0, BUTTON_W, BUTTON_H, screen, WINDOW_X + BUTTON_X, WINDOW_Y + y);
     });

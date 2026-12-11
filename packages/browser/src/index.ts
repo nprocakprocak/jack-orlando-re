@@ -9,6 +9,7 @@ import {
   ClickSkip,
   fetchLogos,
   IntroEscape,
+  introAvxExists,
   LaunchSequence,
   markIntroShown,
   openIntro,
@@ -219,6 +220,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let languageReady: Promise<LanguageCode> | null = null;
   let demoReady: Promise<boolean> | null = null;
   let demoCached = false;
+  let introReady: Promise<boolean> | null = null;
   const startStore = new StartStore();
   const configStore = new ConfigStore();
   const filmClick = new ClickSkip();
@@ -315,6 +317,11 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       });
     }
     return demoReady;
+  }
+
+  function ensureIntroButton(): Promise<boolean> {
+    if (!introReady) introReady = introAvxExists(files);
+    return introReady;
   }
 
   function makeSave(): SaveManager {
@@ -1008,13 +1015,14 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       if (stopped || gen !== generation) return;
       game = null;
       preparedGame = null;
-      const lang = await ensureLanguage();
+      const [lang, introButton] = await Promise.all([ensureLanguage(), ensureIntroButton()]);
       if (stopped || gen !== generation) return;
       menu = new MainMenu(menuAssets, {
         texts: mainMenuTexts(lang),
         sound: music !== null,
         musicVolume: loadSettings().musicVol,
         previous: from,
+        introButton,
         onEvent: (e: MainMenuEvent) => {
           if (e.kind === "music") music?.handle(e.command);
           else feed({ type: "menuResult", result: e.result }, generation);

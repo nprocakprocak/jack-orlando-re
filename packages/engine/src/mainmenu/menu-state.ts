@@ -40,6 +40,7 @@ export interface MenuFields {
   sound: boolean;
   volume: number;
   presentMs: number;
+  introButton: boolean;
   onEvent?: (e: MainMenuEvent) => void;
   t: number;
   phaseT0: number;
@@ -250,7 +251,9 @@ export function resetAfterIntro(this: MenuFields): void {
 export function openWindow(this: MenuFields): void {
   this.loadingSprite = false;
   this.hook = true;
-  this.window = new MenuWindow(this.assets.font, this.assets.background, this.texts);
+  this.window = new MenuWindow(this.assets.font, this.assets.background, this.texts, {
+    introButton: this.introButton,
+  });
   this.blendStep = 0;
   this.level = 0;
   this.buttonsShown = false;

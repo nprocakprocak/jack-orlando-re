@@ -1,6 +1,5 @@
 // The main menu (Launcher_Run) as a time-driven state machine without DOM or Web Audio.
-// Two clocks drive it like the original: the 17 ms launcher timer (Launcher_TimerTick) and the screen
-// presents (Video_PresentIfDue -> the hook).
+// Clocks: the 17 ms launcher timer (Launcher_TimerTick) and screen presents (Video_PresentIfDue).
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../core/constants";
 import type { Font } from "../formats/fnt";
 import type { StripeWipe } from "../launcher/wipe";
@@ -98,6 +97,8 @@ export interface MainMenuOptions {
   /** the screen when the menu starts (it is blackened first); black if omitted */
   previous?: Surface16;
   presentMs?: number;
+  /** When false, omit Introduction (no INTRO.AVX). Default true. [engine] */
+  introButton?: boolean;
   onEvent?: (e: MainMenuEvent) => void;
 }
 
@@ -114,6 +115,7 @@ export class MainMenu {
   private readonly sound: boolean;
   private readonly volume: number;
   private readonly presentMs: number;
+  private readonly introButton: boolean;
   private readonly onEvent?: (e: MainMenuEvent) => void;
 
   /** ms since the start */
@@ -172,6 +174,7 @@ export class MainMenu {
     this.sound = options.sound ?? true;
     this.volume = options.musicVolume ?? DEFAULT_MUSIC_VOLUME;
     this.presentMs = options.presentMs ?? PRESENT_MS;
+    this.introButton = options.introButton !== false;
     this.onEvent = options.onEvent;
     this.nextPresent = this.presentMs;
     this.smoke = new MenuSmoke(assets.smoke);
@@ -186,6 +189,7 @@ export class MainMenu {
       this.texts,
       this.sound,
       this.volume,
+      this.introButton,
       this.onEvent,
       this.nextTick,
       this.nextPresent,
@@ -219,10 +223,7 @@ export class MainMenu {
     return this.phase === "loading" || this.phase === "intro" ? this.t - this.phaseT0 : 0;
   }
 
-  /**
-   * "Loading" has been visible long enough [engine, >= LOADING_MIN_MS = 1000 ms]: newGame / load -> switch to the game once it is loaded
-   * too; intro -> start the movie.
-   */
+  /** "Loading" long enough (≥ LOADING_MIN_MS): newGame/load wait for the game; intro starts the movie. */
   get readyToLeave(): boolean {
     return (this.phase === "loading" || this.phase === "intro") && this.loadingMs >= LOADING_MIN_MS;
   }
@@ -380,7 +381,7 @@ export class MainMenu {
     return inputBody.pointerUp.call(this as unknown as MenuFields, x, y);
   }
 
-  /** Enter = button 1 ("Introduction"), sunken until released; Esc = "/0" -> quit. KeyboardEvent.key names. */
+  /** Enter = first button (Introduction, or New game without INTRO.AVX); Esc = quit. */
   keyDown(key: string): void {
     return inputBody.keyDown.call(this as unknown as MenuFields, key);
   }

@@ -14,6 +14,26 @@ export interface IntroSettings {
   level: number;
 }
 
+/** Bytes the host can probe without opening the movie. Matches `GameFiles`. */
+export type IntroFiles = {
+  read(rel: string): Promise<Uint8Array>;
+  exists?(rel: string): Promise<boolean>;
+};
+
+/**
+ * True when `Movies/INTRO.AVX` is present. Used to hide the main-menu Introduction button
+ * [engine, user request]. A damaged file that still exists counts as present.
+ */
+export async function introAvxExists(files: IntroFiles): Promise<boolean> {
+  try {
+    if (files.exists) return await files.exists(INTRO_AVX);
+    await files.read(INTRO_AVX);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Opens the intro; null when INTRO.AVX is missing or damaged (the menu then goes on without it). A missing or damaged
  * INTRO.DLG only means no subtitles.

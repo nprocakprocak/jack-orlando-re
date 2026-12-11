@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAvx, deltaChunk, paletteChunk } from "../video/synthetic";
 import { MODE_INTRO } from "../video";
-import { ClickSkip, IntroEscape, INTRO_AVX, INTRO_DLG, openIntro } from "./intro";
+import { ClickSkip, IntroEscape, INTRO_AVX, INTRO_DLG, introAvxExists, openIntro } from "./intro";
 
 const avxBytes = () =>
   buildAvx([
@@ -42,6 +42,18 @@ describe("openIntro", () => {
   it("a damaged INTRO.DLG is ignored", async () => {
     const read = async (rel: string) => (rel === INTRO_AVX ? avxBytes() : new Uint8Array([9]));
     expect(await openIntro(read, settings)).not.toBeNull();
+  });
+});
+
+describe("introAvxExists", () => {
+  it("uses exists when the host provides it", async () => {
+    expect(await introAvxExists({ read: async () => new Uint8Array(), exists: async () => true })).toBe(true);
+    expect(await introAvxExists({ read: async () => new Uint8Array(), exists: async () => false })).toBe(false);
+  });
+
+  it("falls back to read when exists is missing", async () => {
+    expect(await introAvxExists({ read: async () => new Uint8Array([1]) })).toBe(true);
+    expect(await introAvxExists({ read: async () => Promise.reject(new Error("gone")) })).toBe(false);
   });
 });
 
