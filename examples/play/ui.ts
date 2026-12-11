@@ -5,6 +5,7 @@
 // Keyboard shortcuts live in index.html as #keys and stay visible in their dialog.
 
 import type { PlayerHandle, TouchTool } from "jack-orlando-browser";
+import { bindExitOverlay, pulseExitOverlay } from "./exit-overlay";
 import { toggleFullscreen } from "./fullscreen";
 
 const TOUCH_TOOLS = new Set<TouchTool>(["coat", "look", "take", "hit", "shoot"]);
@@ -33,6 +34,8 @@ export function bindPlayUi(): void {
 
 /** Point the (already bound) touch controls at a mounted player. */
 export function bindTouchPlayer(player: PlayerHandle): void {
+  const screen = document.getElementById("screen");
+  if (screen instanceof HTMLCanvasElement) bindExitOverlay(screen, player);
   if (!isTouchscreen()) return;
   touchTarget = player;
   player.onTouchUi((ui) => {
@@ -53,7 +56,10 @@ function bindTouchControls(): void {
     button.addEventListener("click", () => {
       button.blur();
       const action = button.dataset.touchAction;
-      if (action === "exit") return;
+      if (action === "exit") {
+        pulseExitOverlay();
+        return;
+      }
       if (action === "fullscreen" && stage) {
         void toggleFullscreen(stage);
         return;
@@ -106,7 +112,9 @@ function syncCoatButton(ui: { held: boolean; coatOpen: boolean }): void {
   // Aria only when the bar/coat closes itself — do not call setTouchTool("none"),
   // which would toggleCoat and can race with an open that just started.
   if (coatBtn.getAttribute("aria-pressed") === "true") {
-    const verbOn = buttons.some((b) => b !== coatBtn && b.dataset.touchTool && b.getAttribute("aria-pressed") === "true");
+    const verbOn = buttons.some(
+      (b) => b !== coatBtn && b.dataset.touchTool && b.getAttribute("aria-pressed") === "true",
+    );
     if (!verbOn) setPressed(buttons, "none");
   }
 }

@@ -162,7 +162,15 @@ body.has-game #stage {
   min-height: 0;
 }
 
-#stage canvas {
+/* Screen + exit highlight share one box so the overlay tracks the game. */
+.game-stack {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  vertical-align: top;
+}
+
+#stage #screen {
   display: block;
   /* Buffer attrs or attachDisplay set the CSS box; do not stretch to the stage. */
   max-width: none;
@@ -174,13 +182,34 @@ body.has-game #stage {
   background: #000;
 }
 
+/* Covers the game; clicks pass through to #screen. */
+#exit-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  pointer-events: none;
+  z-index: 1;
+  background: transparent;
+  cursor: none;
+  image-rendering: pixelated;
+}
+
+#exit-overlay.is-on {
+  display: block;
+}
+
 /* Finger pans move the in-game cursor, not the document. */
 body.touchscreen #stage,
-body.touchscreen #stage canvas {
+body.touchscreen #stage #screen {
   touch-action: none;
 }
 
-body.start #stage canvas {
+body.start #stage #screen {
   cursor: default;
 }
 
@@ -222,10 +251,24 @@ body.has-game #stage:fullscreen .fs-play {
   line-height: normal;
 }
 
-body.has-game #stage:fullscreen canvas {
+body.has-game #stage:fullscreen .game-stack {
   flex: none;
   width: var(--fs-w) !important;
   height: var(--fs-h) !important;
+}
+
+body.has-game #stage:fullscreen .game-stack #screen {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border: none !important;
+  image-rendering: var(--fs-render, pixelated) !important;
+}
+
+body.has-game #stage:fullscreen #exit-overlay {
+  width: 100% !important;
+  height: 100% !important;
   max-width: none !important;
   margin: 0 !important;
   border: none !important;

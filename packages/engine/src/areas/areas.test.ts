@@ -13,6 +13,7 @@ import {
   areaUnder,
   dupIndices,
   edgeScrollMode,
+  exitHighlightAreas,
   exitNameAt,
   isEnabledExit,
   isZoneMode,
@@ -137,6 +138,16 @@ describe("hit tests", () => {
     s.setArea(0, 1);
     expect(exitNameAt(areas, s, { x: 10, y: 10 }, 0)).toBe("LEWO");
     expect(exitNameAt(areas, s, { x: 220, y: 20 }, 0)).toBe("");
+  });
+
+  it("exitHighlightAreas lists enabled exits only", () => {
+    const s = new AreaState();
+    expect(exitHighlightAreas(areas, s).map((a) => a.name)).toEqual(["LEWO"]);
+    s.setArea(0, 0);
+    expect(exitHighlightAreas(areas, s)).toEqual([]);
+    s.setArea(0, 1);
+    s.setSpecArea(0, 0);
+    expect(exitHighlightAreas(areas, s)).toEqual([]);
   });
 
   it("IGNOREAREA skips the area for the cursor in mode 0 only", () => {

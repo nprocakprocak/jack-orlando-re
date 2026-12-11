@@ -28,11 +28,13 @@ import {
   detectDemo,
   detectLanguage,
   drawOverlays,
+  exitHighlightAreas,
   guiTexts,
   mainMenuTexts,
   PlayGame,
   startTexts,
   waitText,
+  type ExitHighlightArea,
   type GameFiles,
   type LanguageCode,
   type PlayInput,
@@ -113,6 +115,12 @@ export interface MountOptions {
   onQuit?: () => void;
 }
 
+/** Scene exit triangles for a highlight overlay (scene coordinates + scroll). */
+export interface ExitAreasFrame {
+  scrollX: number;
+  areas: ExitHighlightArea[];
+}
+
 export interface PlayerHandle {
   /** Removes the loop, closes audio, and drops every listener this mount added. */
   stop(): Promise<void>;
@@ -122,6 +130,11 @@ export interface PlayerHandle {
   confirmTouch(): void;
   /** Touch M: open or close the night mini map. No-op without touchscreen. */
   toggleMiniMap(): void;
+  /**
+   * Enabled exit areas of the current scene (LEWO, PRAWO, TO_IN, …), or null when
+   * the scene view is not showing. Triangles are in scene coordinates.
+   */
+  exitAreas(): ExitAreasFrame | null;
   /** Fires when the virtual cursor becomes usable (animating over a reaction). */
   onTouchUsable(cb: (usable: boolean) => void): void;
   /** Fires when coat / held / mode / talking / map / gun change (for syncing the palette). */
@@ -1153,6 +1166,17 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     toggleMiniMap() {
       if (!touch || stopped) return;
       game?.toggleMiniMap();
+    },
+    exitAreas() {
+      if (stopped || !game) return null;
+      if (game.phase !== "playing" || !game.scene) return null;
+      if (game.menuOpen || game.coat?.isOpen || game.miniMap?.isOpen || game.slotUi || game.verbWindow) {
+        return null;
+      }
+      return {
+        scrollX: game.scene.scrollX,
+        areas: exitHighlightAreas(game.scene.scene.areas, game.areas),
+      };
     },
     onTouchUsable(cb) {
       touchUsableCb = cb;

@@ -2,6 +2,8 @@
 export * from "./host";
 export * from "./game";
 export * from "./overlay";
+export { exitHighlightAreas } from "../areas/exit-highlight";
+export type { ExitHighlightArea } from "../areas/exit-highlight";
 export type { LanguageCode } from "./language";
 export { detectLanguage, detectPolishLanguage, isPolishDcn } from "./language";
 export { DEMO_LINK_MACRO, DEMO_LINK_SCENE, DEMO_SCENE, detectDemo } from "./demo";

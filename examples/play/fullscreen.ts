@@ -60,9 +60,13 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
       availCssHeight: Math.max(1, availH),
       dpr: win.devicePixelRatio || 1,
     });
-    canvas.style.setProperty(FIT_W, `${fitted.cssWidth}px`);
-    canvas.style.setProperty(FIT_H, `${fitted.cssHeight}px`);
-    canvas.style.setProperty(FIT_RENDER, fitted.smooth ? "auto" : "pixelated");
+    // Vars live on the stack (or the canvas) so the exit overlay shares the size.
+    const box = canvas.closest(".game-stack") ?? canvas;
+    if (box instanceof HTMLElement) {
+      box.style.setProperty(FIT_W, `${fitted.cssWidth}px`);
+      box.style.setProperty(FIT_H, `${fitted.cssHeight}px`);
+      box.style.setProperty(FIT_RENDER, fitted.smooth ? "auto" : "pixelated");
+    }
   };
 
   const onKey = (ev: Event): void => {
