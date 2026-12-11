@@ -108,8 +108,14 @@ export function afterRead(this: GameState, r: ReadResult | null): boolean {
  * F2 / F3 and the menu's "Save" / "Load" (`Menu_Save`, `Menu_Load`): the system
  * window of the file (`saveMode` "files": the game waits for it) or the slot window ("slots"). The hand goes to the coat,
  * the cursor is mode 0, the effects pause. False = no storage.
+ * `fromLauncher`: "Load a game" of the main menu (`openLoadWindow`); a cancel returns to that menu.
  */
-export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boolean): boolean {
+export function fileWindow(
+  this: GameState,
+  kind: "save" | "load",
+  fromMenu: boolean,
+  fromLauncher = false,
+): boolean {
   const save = this.opts.save;
   if (!save || !this.scene || this.phase !== "playing") return false;
   this.cursor.mode = 0;
@@ -133,6 +139,7 @@ export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boo
             screen: createSurface(640, 480),
             down: false,
             fromMenu,
+            fromLauncher,
           };
         },
         (e) => {
@@ -150,6 +157,7 @@ export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boo
       (r) => {
         done();
         if (kind === "load" && afterRead.call(this, r)) this.menu?.close();
+        else if (kind === "load" && fromLauncher && r === null) finish.call(this, "quit");
       },
       (e) => {
         done();
@@ -162,11 +170,12 @@ export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boo
 
 /**
  * "Load a game" of the main menu: `Game_Run` with `g_loadOnStart` (set by `Game_Main` for launcher result 3) calls
- * `Menu_Load` in the first frame of SC001. The window opens over the scene; a cancel leaves the plain new game. False = the scene is
- * not playing yet (the page tries again next frame).
+ * `Menu_Load` in the first frame of SC001. The window opens over the scene. A cancel returns to the main menu
+ * (engine departure: the original leaves SC001 as a new game). False = the scene is not playing yet (the page tries again
+ * next frame).
  */
 export function openLoadWindow(this: GameState): boolean {
-  return this.fileWindow("load", false);
+  return this.fileWindow("load", false, true);
 }
 
 /** Back in the game after a window opened by a key (F2 / F3): effects go on, the click that closed it does not reach the scene. */
@@ -201,8 +210,11 @@ export function slotEvents(this: GameState, events: ReturnType<SlotWindow["keyDo
   if (!save || !this.slotUi) return;
   for (const e of events) {
     if (!this.slotUi) return;
-    if (e.kind === "cancel") closeSlots.call(this);
-    else if (e.kind === "newGame") {
+    if (e.kind === "cancel") {
+      const quitToMenu = this.slotUi.fromLauncher;
+      closeSlots.call(this);
+      if (quitToMenu) finish.call(this, "quit");
+    } else if (e.kind === "newGame") {
       closeSlots.call(this);
       this.menu?.close();
       this.leaveMenu();

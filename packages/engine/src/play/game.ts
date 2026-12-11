@@ -137,8 +137,8 @@ export class PlayGame {
   /** the strip of the quick save (F5: "Szybki Zapis", `Notice_Show(0x1cc)`), drawn over the scene */
   readonly notice = new NoticeStrip();
   noticeFont: Font | null = null;
-  /** the slot window (slot mode), null otherwise */
-  slotUi: { win: SlotWindow; kind: "save" | "load"; scene: Surface16; screen: Surface16; down: boolean; fromMenu: boolean } | null = null;
+  /** slot window; `fromLauncher` = main-menu Load (cancel returns there) */
+  slotUi: { win: SlotWindow; kind: "save" | "load"; scene: Surface16; screen: Surface16; down: boolean; fromMenu: boolean; fromLauncher: boolean } | null = null;
   /** a system file window is open (the original stands in the modal GetSaveFileNameA: the game does not run) */
   private modal = false;
   private ioPromise: Promise<void> | null = null;
@@ -381,7 +381,7 @@ export class PlayGame {
   newGame(): void { return menuBody.newGame.call(this as unknown as GameState); }
   private quickSave(notice: boolean): void { return saveBody.quickSave.call(this as unknown as GameState, notice); }
   private quickLoad(): void { return saveBody.quickLoad.call(this as unknown as GameState); }
-  private fileWindow(kind: "save" | "load", fromMenu: boolean): boolean { return saveBody.fileWindow.call(this as unknown as GameState, kind, fromMenu); }
+  private fileWindow(kind: "save" | "load", fromMenu: boolean, fromLauncher = false): boolean { return saveBody.fileWindow.call(this as unknown as GameState, kind, fromMenu, fromLauncher); }
   openLoadWindow(): boolean { return saveBody.openLoadWindow.call(this as unknown as GameState); }
   applyLoaded(l: LoadedState): void { return saveBody.applyLoaded.call(this as unknown as GameState, l); }
   private inv(): Inventory { return inventoryBody.inv.call(this as unknown as GameState); }

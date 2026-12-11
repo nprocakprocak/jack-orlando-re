@@ -125,6 +125,7 @@ export interface GameState {
     screen: Surface16;
     down: boolean;
     fromMenu: boolean;
+    fromLauncher: boolean;
   } | null;
   modal: boolean;
   ioPromise: Promise<void> | null;
@@ -227,7 +228,7 @@ export interface GameState {
   readonly sceneSaveable: boolean;
   quickSave(notice: boolean): void;
   quickLoad(): void;
-  fileWindow(kind: "save" | "load", fromMenu: boolean): boolean;
+  fileWindow(kind: "save" | "load", fromMenu: boolean, fromLauncher?: boolean): boolean;
   openLoadWindow(): boolean;
   applyLoaded(l: LoadedState): void;
   inv(): Inventory;
