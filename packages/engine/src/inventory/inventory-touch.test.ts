@@ -92,6 +92,20 @@ describe("CoatScreen touchscreen", () => {
     expect(screen.cursorMode).toBe(4);
   });
 
+  it("a vertical finger drag scrolls one row (finger up = later rows)", () => {
+    const { inv, screen } = make();
+    screen.open(false);
+    expect(inv.scrollRow).toBe(0);
+    const [x, y] = cellXY(0, 2);
+    screen.pointerDown(x, y, 0);
+    screen.pointerMove(x, y - TOUCH_TAP_PX);
+    screen.pointerMove(x, y - TOUCH_TAP_PX - CELL_H);
+    expect(screen.anim).not.toBeNull();
+    for (let i = 0; i < 10; i++) screen.tick();
+    expect(inv.scrollRow).toBe(1);
+    expect(inv.held).toBeNull();
+  });
+
   it("after a tap pick, the next press combines without an extra release", () => {
     const started: string[] = [];
     const inv = new Inventory();

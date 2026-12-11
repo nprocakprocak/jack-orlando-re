@@ -1,3 +1,4 @@
+import type { NoticeStrip } from "../keys/notice";
 import { blitCopy, createSurface, strideOf, type Surface16 } from "../render/surface";
 import type { Item } from "./model";
 import {
@@ -54,7 +55,7 @@ export function stripImage(
 ): Surface16 {
   const out = createSurface(STRIP_W, STRIP_H);
   const belka = images.strip;
-  for (let dx = 0; dx < STRIP_W; ) {
+  for (let dx = 0; dx < STRIP_W;) {
     const src = (((dx - offset) % BELKA_W) + BELKA_W) % BELKA_W;
     const w = Math.min(STRIP_W - dx, belka.width - src);
     blitCopy(belka, src, 0, w, Math.min(belka.height, STRIP_H), out, dx, 0);
@@ -89,4 +90,40 @@ export function barOverlays(args: {
   out.push({ x: STRIP_X, y: y + STRIP_DY, image: args.strip });
   if (args.notice) out.push(args.notice);
   return out;
+}
+
+/** `RAMKA.BM` under the pointer while an item is held and `active` is true. */
+export function barFrameOverlay(
+  images: TopBarImages,
+  held: boolean,
+  x: number,
+  y: number,
+  active: boolean,
+): BarOverlay | null {
+  if (!held || !active) return null;
+  return { x: x - 0x18, y: y - 0x14, image: images.frame };
+}
+
+/** Open-bar overlays including the item-name notice; empty while the bar is closed. */
+export function topBarSceneOverlays(
+  closed: boolean,
+  notice: NoticeStrip,
+  scene: Surface16,
+  scrollX: number,
+  args: {
+    images: TopBarImages;
+    y: number;
+    optionsDown: boolean;
+    mouseX: number;
+    mouseY: number;
+    scrollDir: number;
+    strip: Surface16;
+  },
+): BarOverlay[] {
+  if (closed) return [];
+  const pic = notice.picture(scene, scrollX);
+  return barOverlays({
+    ...args,
+    notice: pic ? { x: notice.x(scrollX) - scrollX, y: notice.y, image: pic } : null,
+  });
 }

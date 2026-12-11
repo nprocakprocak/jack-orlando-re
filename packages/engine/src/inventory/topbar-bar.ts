@@ -23,8 +23,9 @@ import {
   type TopBarHost,
   type TopBarImages,
 } from "./topbar";
-import { barOverlays, stripImage as buildStrip } from "./topbar-draw";
+import { barFrameOverlay, stripImage as buildStrip, topBarSceneOverlays } from "./topbar-draw";
 import { armTouchTap, resolveTouchTap, touchTapMoved, type TouchTap } from "./touch-tap";
+import { stepBarFingerScroll, type TouchScroll } from "./touch-scroll";
 
 const UNKNOWN_NAME = Uint8Array.from("???", (c) => c.charCodeAt(0));
 
@@ -51,6 +52,7 @@ export class TopBar {
   private stayOpen = false;
   private stayArmed = false;
   private touchTap: TouchTap | null = null;
+  private touchDrag: TouchScroll | null = null;
   private macroName: string | null = null;
   private scrollDir: -1 | 0 | 1 = 0;
   private scrollSpeed = 4;
@@ -129,6 +131,11 @@ export class TopBar {
     }
   }
 
+  private clearTouch(): void {
+    this.touchTap = null;
+    this.touchDrag = null;
+  }
+
   private begin(): void {
     this.state = "opening";
     this.y = BAR_HIDDEN_Y;
@@ -136,7 +143,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
-    this.touchTap = null;
+    this.clearTouch();
     this.armed = false;
     this.cursorMode = this.inv.held ? 5 : 0;
     this.cursorIdle = true;
@@ -156,7 +163,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
-    this.touchTap = null;
+    this.clearTouch();
     this.cursorIdle = true;
     if (this.notice.shown) this.notice.anim = ANIM_ROLLUP;
   }
@@ -185,7 +192,7 @@ export class TopBar {
     this.scrollDir = 0;
     this.optionsDown = false;
     this.hoverSlot = -1;
-    this.touchTap = null;
+    this.clearTouch();
     this.stayOpen = false;
     this.stayArmed = false;
     this.needLeave = this.mouseY <= 8;
@@ -211,8 +218,26 @@ export class TopBar {
       return this.startClosing();
     }
     this.scroll(input);
+    if (this.touchscreen) {
+      const f = stepBarFingerScroll(
+        this.touchDrag,
+        this.offset,
+        input,
+        inside(STRIP_BOX, x, y),
+        !!this.inv.held,
+        SLOT_W,
+        this.minOffset,
+      );
+      this.touchDrag = f.drag;
+      this.offset = f.offset;
+      if (f.scrolled) {
+        this.touchTap = null;
+        this.scrollDir = 0;
+        this.dropNotice();
+      }
+    }
     const inv = this.inv;
-    const over = this.scrollDir === 0 ? this.slotAt(x, y) : -1;
+    const over = this.scrollDir === 0 && !this.touchDrag?.scrolling ? this.slotAt(x, y) : -1;
     const occupied = over >= 0 && !!inv.slots[over];
     this.cursorMode = inv.held ? 5 : inside(STRIP_BOX, x, y) ? 4 : 0;
     this.cursorIdle = !occupied;
@@ -227,7 +252,7 @@ export class TopBar {
       }
     }
     if (input.pressed && inside(OPTIONS_BOX, x, y)) this.optionsDown = true;
-    if (input.pressed && this.scrollDir === 0) {
+    if (input.pressed && this.scrollDir === 0 && !this.touchDrag?.scrolling) {
       if (inside(LEFT_BOX, x, y)) return this.startScroll(1, 4);
       if (inside(RIGHT_BOX, x, y)) return this.startScroll(-1, 4);
     }
@@ -276,7 +301,7 @@ export class TopBar {
   private startScroll(dir: 1 | -1, speed: number): void {
     this.scrollDir = dir;
     this.scrollSpeed = speed;
-    this.touchTap = null;
+    this.clearTouch();
     this.dropNotice();
   }
 
@@ -356,9 +381,7 @@ export class TopBar {
 
   /** The bar's pictures at the current height (empty while closed), then the item-name strip over the scene. */
   overlays(scene: Surface16, scrollX: number): BarOverlay[] {
-    if (this.state === "closed") return [];
-    const pic = this.notice.picture(scene, scrollX);
-    return barOverlays({
+    return topBarSceneOverlays(this.state === "closed", this.notice, scene, scrollX, {
       images: this.images,
       y: this.y,
       optionsDown: this.optionsDown,
@@ -366,16 +389,11 @@ export class TopBar {
       mouseY: this.mouseY,
       scrollDir: this.scrollDir,
       strip: this.stripImage(),
-      notice: pic ? { x: this.notice.x(scrollX) - scrollX, y: this.notice.y, image: pic } : null,
     });
   }
 
-  /**
-   * `RAMKA.BM` at `(mouseX − 0x18, mouseY − 0x14)`: drawn only while an item is in hand and the cursor is over a
-   * usable target. `active` is the caller's verdict on the other gates; elsewhere the frame is parked off screen.
-   */
+  /** `RAMKA.BM` under the pointer while an item is held; `active` is the caller's other gates. */
   frameOverlay(x: number, y: number, active = true): BarOverlay | null {
-    if (!this.inv.held || !active) return null;
-    return { x: x - 0x18, y: y - 0x14, image: this.images.frame };
+    return barFrameOverlay(this.images, !!this.inv.held, x, y, active);
   }
 }

@@ -382,6 +382,22 @@ describe("TopBar: scrolling", () => {
     b.bar.offset = 0;
     expect(b.bar.stripImage().pixels.indexOf(0x7777)).toBe(at0);
   });
+
+  it("touchscreen finger drag scrolls the strip and snaps to a slot", () => {
+    const b = make();
+    many(b);
+    b.bar.touchscreen = true;
+    b.bar.requestOpen();
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 20), true);
+    const x = slotX(b, 2);
+    b.bar.frame(at(x, SY, { down: true, pressed: true }), true);
+    b.bar.frame(at(x - 10, SY, { down: true }), true);
+    b.bar.frame(at(x - 10 - SLOT_W, SY, { down: true }), true);
+    expect(b.bar.offset).toBeLessThan(0);
+    b.bar.frame(at(x - 10 - SLOT_W, SY), true);
+    expect(b.bar.offset).toBe(-SLOT_W);
+    expect(b.inv.held).toBeNull();
+  });
 });
 
 describe("TopBar: name, options, overlays", () => {

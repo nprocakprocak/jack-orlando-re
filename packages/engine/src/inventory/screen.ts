@@ -3,31 +3,26 @@
 import type { Font } from "../formats/fnt";
 import { NoticeStrip, NOTICE_Y_COAT, ANIM_ROLLUP } from "../keys/notice";
 import type { Surface16 } from "../render/surface";
-import { blitCopy, blitKeyed, createSurface } from "../render/surface";
-import { clippedKeyed, clippedShadow } from "./screen-blit";
+import { blitCopy, createSurface } from "../render/surface";
 export { shadowPixel } from "./screen-blit";
 import {
-  CELL_CX,
-  CELL_CY,
   CELL_H,
   CLOSE_X,
-  COLS,
-  CELL_W,
   DOWN_ARROW,
   MAX_SCROLL_ROW,
   OPT,
   REGION_B_ROW,
-  ROWS,
-  SHADOW_DX,
-  SHADOW_DY,
   UP_ARROW,
   cellAt,
   ctrlPointAt,
   inBox,
   slotOfCell,
 } from "./layout";
-import type { Inventory, Item } from "./model";
-import { armTouchTap, resolveTouchTap, touchTapMoved, type TouchTap } from "./touch-tap";
+import type { Inventory } from "./model";
+import { drawCoatScreen, SCROLL_FRAMES, type ScrollAnim } from "./screen-draw";
+export { SCROLL_FRAMES, SCROLL_OFFSETS, type ScrollAnim } from "./screen-draw";
+import { armTouchTap, resolveTouchTap, type TouchTap } from "./touch-tap";
+import { beginTouchScroll, takeTouchScrollStep, trackTouchScrollY, type TouchScroll } from "./touch-scroll";
 
 /** Images of one coat version (`INV_C` civilian / `INV_M` uniform; strips A_UP2/A_DN2/OPT2 are the pressed sprites). */
 export interface CoatImages {
@@ -76,15 +71,7 @@ export const DIK_COAT = {
   DOWN: 0xd0,
   PGDN: 0xd1,
 } as const;
-export const SCROLL_FRAMES = 8;
-/** Pixel offset of the scroll animation per frame (`t = 0, 7, 49`), the last frame lands on a full row. */
-export const SCROLL_OFFSETS = [0, 7, 14, 21, 28, 35, 42, 49];
 const UNKNOWN_NAME = Uint8Array.from("???", (c) => c.charCodeAt(0));
-
-export interface ScrollAnim {
-  dir: 1 | -1;
-  frame: number;
-}
 
 export class CoatScreen {
   isOpen = false;
@@ -102,6 +89,7 @@ export class CoatScreen {
   private armed = true;
   private pressed: "up" | "down" | "opt" | null = null;
   private touchTap: TouchTap | null = null;
+  private touchDrag: TouchScroll | null = null;
   private hoverSlot = -1;
   private bg: Surface16 = createSurface(640, 480);
 
@@ -132,6 +120,7 @@ export class CoatScreen {
     this.armed = true;
     this.pressed = null;
     this.touchTap = null;
+    this.touchDrag = null;
     this.anim = null;
     this.hoverSlot = -1;
     this.bg = createSurface(640, 480);
@@ -160,6 +149,7 @@ export class CoatScreen {
     this.notice.slot = 0xffff;
     this.pressed = null;
     this.touchTap = null;
+    this.touchDrag = null;
     this.host.onExit(e);
   }
 
@@ -173,7 +163,10 @@ export class CoatScreen {
   pointerMove(x: number, y: number): void {
     this.mouseX = x;
     this.mouseY = y;
-    if (this.touchTap && touchTapMoved(this.touchTap, x, y)) this.touchTap = null;
+    if (!this.touchDrag) return;
+    trackTouchScrollY(this.touchDrag, x, y);
+    if (this.touchDrag.scrolling) this.touchTap = null;
+    this.drainTouchScroll();
   }
 
   /** button: 0 left, 1 middle, 2 right. `ctrl` = Ctrl held. */
@@ -198,9 +191,11 @@ export class CoatScreen {
     // Touchscreen empty hand: arm a tap; pull waits for pointerUp without a drag.
     if (this.touchscreen && !this.inv.held) {
       this.touchTap = armTouchTap(x, y, slot);
+      this.touchDrag = beginTouchScroll(x, y);
       return;
     }
     this.touchTap = null;
+    this.touchDrag = null;
     this.armed = false;
     this.click(slot);
   }
@@ -227,6 +222,7 @@ export class CoatScreen {
     if (was === "opt" && x > 99 && x < 0xfb && y > 0x42 && y < 0x8a) this.exit({ kind: "options" });
     const tap = this.touchTap;
     this.touchTap = null;
+    this.touchDrag = null;
     if (!tap || !this.touchscreen || this.inv.held) return;
     const c = cellAt(x, y);
     const slot = c ? slotOfCell(c.col, c.row, this.viewRow) : -1;
@@ -234,6 +230,16 @@ export class CoatScreen {
     if (hit === null) return;
     // Pick completed on release: stay armed so the next press (Ok / combine) is not ignored.
     this.click(hit);
+  }
+
+  /** Apply pending finger-scroll row steps while no animation is running. */
+  private drainTouchScroll(): void {
+    if (!this.scrollable || !this.touchDrag?.scrolling) return;
+    while (!this.anim) {
+      const dir = takeTouchScrollStep(this.touchDrag, CELL_H);
+      if (!dir) return;
+      this.step(dir);
+    }
   }
 
   private arrowPress(which: "up" | "down"): void {
@@ -330,6 +336,7 @@ export class CoatScreen {
       }
       changed = true;
     }
+    if (!this.anim) this.drainTouchScroll();
     this.updateHover();
     if (this.notice.tickAnim()) changed = true;
     return changed || this.notice.shown;
@@ -356,40 +363,17 @@ export class CoatScreen {
     }
   }
 
-  // --- drawing ------------------------------------------------------------------------------------------------------
-
-  private drawItem(dst: Surface16, item: Item, cx: number, cy: number): void {
-    const { width: w, height: h } = item.image;
-    const x = cx - (w >> 1);
-    const y = cy - (h >> 1);
-    // shadow = background under the opaque pixels at half brightness (`Item_BuildShadowImage` ; factor 0.5 is a hypothesis)
-    clippedShadow(dst, this.bg, item.image, x + SHADOW_DX, y + SHADOW_DY);
-    clippedKeyed(dst, item.image, x, y);
-  }
-
   /** Whole screen without the cursor: background, grid items (with the scroll animation), pressed sprites, name strip. */
   draw(dst: Surface16): void {
     if (!this.isOpen) return;
-    const im = this.images;
-    blitCopy(this.bg, 0, 0, 640, 480, dst, 0, 0);
-    const shift = this.anim ? SCROLL_OFFSETS[Math.min(this.anim.frame, SCROLL_FRAMES - 1)] * this.anim.dir : 0;
-    const first = this.anim ? -1 : 0;
-    const last = this.anim ? ROWS : ROWS - 1;
-    for (let row = first; row <= last; row++) {
-      for (let col = 0; col < COLS; col++) {
-        const slot = slotOfCell(col, row, this.viewRow);
-        const item = slot >= 0 && slot < this.inv.slots.length ? this.inv.slots[slot] : null;
-        if (!item) continue;
-        this.drawItem(dst, item, CELL_CX + col * CELL_W, CELL_CY + row * CELL_H - shift);
-      }
-    }
-    if (this.pressed === "up")
-      blitKeyed(im.upPressed, 0, 0, im.upPressed.width, im.upPressed.height, dst, UP_ARROW.x, UP_ARROW.y);
-    if (this.pressed === "down")
-      blitKeyed(im.downPressed, 0, 0, im.downPressed.width, im.downPressed.height, dst, DOWN_ARROW.x, DOWN_ARROW.y);
-    if (this.pressed === "opt")
-      blitKeyed(im.optPressed, 0, 0, im.optPressed.width, im.optPressed.height, dst, OPT.x, OPT.y);
-    const pic = this.notice.picture(dst, 0);
-    if (pic) blitCopy(pic, 0, 0, pic.width, pic.height, dst, this.notice.x(0), this.notice.y);
+    drawCoatScreen(dst, {
+      bg: this.bg,
+      images: this.images,
+      inv: this.inv,
+      viewRow: this.viewRow,
+      anim: this.anim,
+      pressed: this.pressed,
+      notice: this.notice,
+    });
   }
 }
