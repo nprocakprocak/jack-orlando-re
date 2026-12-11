@@ -27,21 +27,24 @@
             <div class="game-stack">
               <canvas id="screen" width="640" height="480"></canvas>
               <canvas id="exit-overlay" width="640" height="480" aria-hidden="true"></canvas>
-              <!-- Touch only: focus raises the OS soft keyboard for a slot name. -->
-              <input
-                id="slot-name-input"
-                class="slot-name-input"
-                type="text"
-                maxlength="79"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                spellcheck="false"
-                enterkeyhint="done"
-                inputmode="text"
-                aria-label="Slot name"
-                tabindex="-1"
-              />
+              <!-- Touch only: focus raises the OS soft keyboard for a slot name.
+                   A form so Android Ok/Done submits (often no keydown Enter). -->
+              <form id="slot-name-form" class="slot-name-form" action="#" novalidate>
+                <input
+                  id="slot-name-input"
+                  class="slot-name-input"
+                  type="text"
+                  maxlength="79"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  inputmode="text"
+                  aria-label="Slot name"
+                  tabindex="-1"
+                />
+              </form>
             </div>
             <div
               class="fs-tool-rail fs-tool-rail--right"

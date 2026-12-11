@@ -168,20 +168,35 @@ body.has-game #stage {
   min-height: 0;
 }
 
-/* Invisible; focused on touch only so the native soft keyboard opens for a slot name. */
-.slot-name-input {
+/* Near-invisible but real-sized: Android IME Ok/Done is unreliable on 1×1 fields. */
+.slot-name-form {
   position: absolute;
   left: 0;
-  top: 0;
-  width: 1px;
-  height: 1px;
+  right: 0;
+  bottom: 0;
   margin: 0;
   padding: 0;
-  opacity: 0;
   border: 0;
+  height: 0;
+  z-index: 0;
   pointer-events: none;
+}
+
+.slot-name-input {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  opacity: 0.01;
+  font-size: 16px;
   caret-color: transparent;
-  z-index: -1;
+  color: transparent;
+  background: transparent;
+  pointer-events: none;
 }
 
 /* Screen + exit highlight share one box so the overlay tracks the game. */

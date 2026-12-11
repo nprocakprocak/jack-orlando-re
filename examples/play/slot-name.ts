@@ -1,5 +1,6 @@
 // Touchscreen only: raise the native soft keyboard for a slot description.
-// Enter / Done confirms; dismissing the keyboard (Back, blur) cancels the edit.
+// Enter / Ok / Done confirms (form submit — Android often skips keydown Enter).
+// Dismissing the keyboard (Back / visualViewport) cancels the edit.
 // Desktop keeps window keydown → game.keyDown; this module never focuses there.
 
 import type { PlayerHandle } from "jack-orlando-browser";
@@ -24,10 +25,12 @@ export type SlotNameUi = {
 };
 
 type Session = {
-  speculativeFocus(): void;
+  afterPointerUp(): void;
   onInput(): void;
   onKeyDown(e: KeyboardEvent): void;
+  onSubmit(e: Event): void;
   onBlur(): void;
+  onViewport(): void;
   onTouchUi(ui: SlotNameUi): void;
 };
 
@@ -39,22 +42,36 @@ export function syncSlotNameUi(ui: SlotNameUi): void {
   session?.onTouchUi(ui);
 }
 
+function keyboardOpen(): boolean {
+  const vv = window.visualViewport;
+  if (!vv) return false;
+  // Soft keyboard shrinks the visual viewport; Back restores it without always blurring.
+  return vv.height < window.innerHeight - 120;
+}
+
 /**
  * Bind once per page; each mount replaces the active session so remounts do not
  * stack listeners. Wire `syncSlotNameUi` from the player's onTouchUi.
  */
 export function bindSlotNameInput(player: PlayerHandle): void {
+  const form = document.getElementById("slot-name-form");
   const input = document.getElementById("slot-name-input");
   const canvas = document.getElementById("screen");
-  if (!(input instanceof HTMLInputElement) || !(canvas instanceof HTMLCanvasElement)) return;
+  if (
+    !(form instanceof HTMLFormElement) ||
+    !(input instanceof HTMLInputElement) ||
+    !(canvas instanceof HTMLCanvasElement)
+  ) {
+    return;
+  }
 
   let slotSaveOpen = false;
   let activeSlot = -1;
   let synced = "";
   let confirmed = false;
   let editing = false;
-  /** Focus during pointerup (user gesture) before the engine starts the field. */
-  let speculative = false;
+  let wasKeyboardOpen = false;
+  let focusTries = 0;
 
   const send = (key: string): void => {
     player.keyDown(key);
@@ -67,11 +84,46 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     if (input.value !== next) input.value = next;
   };
 
+  const dismissKeyboard = (): void => {
+    if (document.activeElement === input) input.blur();
+  };
+
+  const raiseKeyboard = (): void => {
+    if (document.activeElement === input) return;
+    input.focus({ preventScroll: true });
+    wasKeyboardOpen = keyboardOpen();
+  };
+
+  const confirmEdit = (): void => {
+    if (!editing || confirmed) return;
+    confirmed = true;
+    applyValue(input.value);
+    send("Enter");
+    dismissKeyboard();
+  };
+
+  const cancelEdit = (): void => {
+    if (!editing || confirmed) return;
+    confirmed = true;
+    send("Escape");
+    dismissKeyboard();
+  };
+
   session = {
-    speculativeFocus() {
-      if (!slotSaveOpen || editing) return;
-      speculative = true;
-      input.focus({ preventScroll: true });
+    // Focus only after the engine has consumed the slot press. Focusing during
+    // pointerup cancels the tap on Android, so the field never opens and Ok/Back no-op.
+    afterPointerUp() {
+      if (!slotSaveOpen) return;
+      focusTries = 8;
+      const tick = (): void => {
+        if (!focusTries--) return;
+        if (editing) {
+          raiseKeyboard();
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     },
     onInput() {
       if (!editing) return;
@@ -79,41 +131,52 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     },
     onKeyDown(e) {
       if (!editing) return;
-      if (e.key === "Enter") {
+      const enter = e.key === "Enter" || e.keyCode === 13;
+      if (enter) {
         e.preventDefault();
-        confirmed = true;
-        send("Enter");
+        confirmEdit();
         return;
       }
       if (e.key === "Escape") {
         e.preventDefault();
-        confirmed = true;
-        send("Escape");
+        cancelEdit();
       }
     },
+    onSubmit(e) {
+      e.preventDefault();
+      confirmEdit();
+    },
     onBlur() {
-      if (speculative && !editing) {
-        speculative = false;
-        return;
-      }
       if (!editing || confirmed) return;
-      // Soft keyboard dismissed (Back / hide): cancel the description edit only.
-      send("Escape");
+      // Android Ok/Done often blurs without keydown Enter; that means confirm.
+      // Back usually keeps focus and only restores the visual viewport (onViewport).
+      confirmEdit();
+    },
+    onViewport() {
+      const open = keyboardOpen();
+      if (
+        editing &&
+        wasKeyboardOpen &&
+        !open &&
+        !confirmed &&
+        document.activeElement === input
+      ) {
+        // Soft keyboard closed with the field still focused (typical Android Back).
+        cancelEdit();
+      }
+      wasKeyboardOpen = open;
     },
     onTouchUi(ui) {
       slotSaveOpen = ui.slotSaveOpen;
 
       if (ui.editingSlot < 0) {
-        if (speculative) {
-          speculative = false;
-          if (document.activeElement === input) input.blur();
-        }
         if (!editing) return;
         editing = false;
         activeSlot = -1;
         synced = "";
         confirmed = false;
-        if (document.activeElement === input) input.blur();
+        wasKeyboardOpen = false;
+        dismissKeyboard();
         return;
       }
 
@@ -122,12 +185,11 @@ export function bindSlotNameInput(player: PlayerHandle): void {
       editing = true;
       activeSlot = ui.editingSlot;
       confirmed = false;
-      speculative = false;
 
       if (wasIdle || slotChanged) {
         synced = ui.editText ?? "";
         input.value = synced;
-        if (document.activeElement !== input) input.focus({ preventScroll: true });
+        raiseKeyboard();
       }
     },
   };
@@ -135,15 +197,17 @@ export function bindSlotNameInput(player: PlayerHandle): void {
   if (pageBound) return;
   pageBound = true;
 
-  // Slot press fires on pointer up in the next frame; iOS needs focus in this gesture.
   canvas.addEventListener(
     "pointerup",
     () => {
-      session?.speculativeFocus();
+      session?.afterPointerUp();
     },
     true,
   );
+  form.addEventListener("submit", (e) => session?.onSubmit(e));
   input.addEventListener("input", () => session?.onInput());
   input.addEventListener("keydown", (e) => session?.onKeyDown(e));
   input.addEventListener("blur", () => session?.onBlur());
+  window.visualViewport?.addEventListener("resize", () => session?.onViewport());
+  window.visualViewport?.addEventListener("scroll", () => session?.onViewport());
 }
