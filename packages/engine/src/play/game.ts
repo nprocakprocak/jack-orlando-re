@@ -79,6 +79,8 @@ export class PlayGame {
   readonly log: LogLine[] = [];
   /** Cursor verb (`g_verbMode`): 0 pointer, 1 look, 2 strike, 3 shoot, 4 take. `VerbMenu` opens when the bullet menu is off. */
   verbMode = 0;
+  /** Touchscreen: latched exit-arrow mode after an exit click; 0 when none. */
+  touchExitMode = 0;
   scene: ScenePlayer | null = null;
   interpreter: Interpreter | null = null;
   host: SceneHost | null = null;

@@ -7,6 +7,7 @@ import { deathSequence } from "./game-film";
 import { playerHeld } from "./game-frame";
 import { inv, openCoat } from "./game-inventory";
 import { keyContext } from "./game-keys";
+import { touchscreenCursorVisible } from "./game-view";
 
 /**
  * Whether touch may open the coat / bar (same gates as F1 and as `barFrame`'s free flag).
@@ -83,17 +84,21 @@ export function stowHeldItem(this: GameState): boolean {
 }
 
 /**
- * True when the play cursor is not drawn (script lock, death, answer menu, or the
- * touchscreen pointer). The touch host then drops the virtual-cursor drag layer so
- * finger taps can hit answer rows; the selected tool stays as it is.
+ * True when the play cursor is not drawn (script lock, death, answer menu, or an
+ * unselected touchscreen cursor). The touch host then drops the virtual-cursor
+ * drag layer so finger taps can hit answer rows; the selected tool stays as it is.
  */
 export function touchCursorHidden(this: GameState): boolean {
   if (this.phase !== "playing" || !this.interpreter) return true;
   if (deathSequence.call(this)) return true;
   // Script lock hides the cursor; the answer menu needs finger taps on the rows.
   if (this.interpreter.playerLocked() || this.dialog?.menu) return true;
-  // Touchscreen never draws mode 0 (pointer).
-  return !!this.opts.touchscreen && this.cursor.mode === 0;
+  return !touchscreenCursorVisible(
+    !!this.opts.touchscreen,
+    this.cursor.mode,
+    this.verbMode,
+    this.touchExitMode,
+  );
 }
 
 /** Snapshot for the touch Ok button and the coat tool state. */
@@ -112,9 +117,11 @@ export function touchUi(this: GameState): {
   const mode = this.cursor.mode;
   const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
   const n = sceneNumber(this.sceneName);
+  // Ok confirms a verb / held-item cursor, not a latched exit arrow.
+  const toolCursor = this.verbMode !== 0 || mode === 5;
   return {
     // Ok is also the talk-skip control while a line is spoken (cursor often idle then).
-    usable: (!this.cursor.idle && mode !== 0) || talking,
+    usable: (!this.cursor.idle && mode !== 0 && toolCursor) || talking,
     mode,
     coatOpen: !!(this.coat?.isOpen || this.bar?.isOpen),
     held: !!this.inventory.held,

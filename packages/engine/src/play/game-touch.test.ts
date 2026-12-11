@@ -1,16 +1,29 @@
 // Touch helpers and the pointer-cursor hide. No game files.
 import { describe, expect, it } from "vitest";
+import { AreaState } from "../areas";
 import { PlayGame } from "./game";
+import { touchExitLatch } from "./game-click";
 import { touchscreenCursor } from "./game-view";
 
 describe("play: touchscreen cursor hide", () => {
   const draw = { image: "WSK00", x: 0, y: 0, w: 18, h: 25, scale: 1 };
 
-  it("hides mode 0 only when touchscreen is on", () => {
+  it("hides the pointer and unselected cursors; keeps tools, items, and latched exits", () => {
     expect(touchscreenCursor(false, 0, draw)).toBe(draw);
-    expect(touchscreenCursor(true, 0, draw)).toBeNull();
-    expect(touchscreenCursor(true, 1, draw)).toBe(draw);
-    expect(touchscreenCursor(true, 5, null)).toBeNull();
+    expect(touchscreenCursor(true, 0, draw, 0, 0)).toBeNull();
+    // Verb tool selected: tool cursors stay, pointer stays hidden.
+    expect(touchscreenCursor(true, 1, draw, 1, 0)).toBe(draw);
+    expect(touchscreenCursor(true, 4, draw, 4, 0)).toBe(draw);
+    expect(touchscreenCursor(true, 0, draw, 1, 0)).toBeNull();
+    // No verb: inventory hand and hover exits stay hidden.
+    expect(touchscreenCursor(true, 4, draw, 0, 0)).toBeNull();
+    expect(touchscreenCursor(true, 17, draw, 0, 0)).toBeNull();
+    // Held item always draws.
+    expect(touchscreenCursor(true, 5, draw, 0, 0)).toBe(draw);
+    expect(touchscreenCursor(true, 5, null, 0, 0)).toBeNull();
+    // Latched exit arrow after an exit click.
+    expect(touchscreenCursor(true, 17, draw, 0, 17)).toBe(draw);
+    expect(touchscreenCursor(true, 10, draw, 0, 10)).toBe(draw);
   });
 });
 
@@ -48,6 +61,8 @@ describe("play: touch inventory helpers", () => {
         phase: "playing",
         sceneName: "SC001",
         cursor: { mode: 1, idle: false },
+        verbMode: 1,
+        touchExitMode: 0,
         coat: { isOpen: false },
         bar: null,
         inventory: { held: null },
@@ -115,6 +130,45 @@ describe("play: touch inventory helpers", () => {
       { playerLocked: () => false, macros: [], program: { commands: [] } };
     (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor = { mode: 1, idle: false };
     expect(g.touchUi().cursorHidden).toBe(false);
+  });
+
+  it("touchUi hides inventory hand and hover exits until an exit click latches", () => {
+    const hand = touchGame({ cursor: { mode: 4, idle: false }, verbMode: 0 });
+    expect(hand.touchUi()).toMatchObject({ cursorHidden: true, usable: false });
+    const hoverExit = touchGame({ cursor: { mode: 17, idle: false }, verbMode: 0, touchExitMode: 0 });
+    expect(hoverExit.touchUi()).toMatchObject({ cursorHidden: true, usable: false });
+    const latched = touchGame({ cursor: { mode: 17, idle: false }, verbMode: 0, touchExitMode: 17 });
+    expect(latched.touchUi()).toMatchObject({ cursorHidden: false, usable: false });
+  });
+
+  it("touchExitLatch keeps an exit arrow after an exit macro and clears it on cancel", () => {
+    const areas = [
+      {
+        name: "TO_OUT",
+        exit: true,
+        triangles: [
+          [0, 0, 0, 40, 40, 0],
+          [0, 40, 40, 0, 40, 40],
+        ],
+      },
+    ];
+    const g = touchGame({
+      verbMode: 0,
+      touchExitMode: 0,
+      scene: { scene: { areas } },
+      areas: new AreaState(),
+    });
+    const state = g as unknown as import("./game-state").GameState;
+    touchExitLatch.call(state, { kind: "macro", source: "area" }, { x: 10, y: 10 });
+    expect(g.touchExitMode).toBe(17);
+    touchExitLatch.call(state, { kind: "ignored" }, { x: 10, y: 10 });
+    expect(g.touchExitMode).toBe(17);
+    touchExitLatch.call(state, { kind: "walk" }, { x: 200, y: 200 });
+    expect(g.touchExitMode).toBe(0);
+    g.touchExitMode = 17;
+    g.verbMode = 1;
+    touchExitLatch.call(state, { kind: "macro", source: "area" }, { x: 10, y: 10 });
+    expect(g.touchExitMode).toBe(0);
   });
 
   /** Fields F1 / canOpenInventory need so an open is allowed. */

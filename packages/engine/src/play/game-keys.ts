@@ -181,6 +181,7 @@ export function setDebugVerb(this: GameState, verb: number): boolean {
     return false;
   this.verbMode = verb;
   this.cursor.mode = verb;
+  this.touchExitMode = 0;
   this.cursor.startSwitch();
   return true;
 }

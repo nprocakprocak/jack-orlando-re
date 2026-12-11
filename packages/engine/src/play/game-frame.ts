@@ -201,6 +201,10 @@ function hotspotFrame(this: GameState, rawInput: PlayInput): "verb" | undefined 
     suspended: this.bullet.open,
   });
   this.cursor.inWindow = input.inWindow;
+  // Latched exit arrow stays drawn after the finger lifts (pointerleave clears inWindow).
+  if (this.opts.touchscreen && this.touchExitMode !== 0 && this.cursor.mode >= 10 && this.cursor.mode <= 19) {
+    this.cursor.inWindow = true;
+  }
   scrollEdge.call(this, input, locked);
   // steps 12-13: the right button opens the bullet menu / the verb window, the icons are chosen by the left one
   if (locked) this.bullet.close();

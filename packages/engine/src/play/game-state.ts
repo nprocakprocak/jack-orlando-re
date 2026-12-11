@@ -74,6 +74,11 @@ export interface GameState {
   readonly areas: AreaState;
   readonly log: LogLine[];
   verbMode: number;
+  /**
+   * Touchscreen: exit cursor mode (10–19) latched after clicking an exit area;
+   * 0 when none. Cleared by a cancel click, a verb tool, or a scene change.
+   */
+  touchExitMode: number;
   scene: ScenePlayer | null;
   interpreter: Interpreter | null;
   host: SceneHost | null;

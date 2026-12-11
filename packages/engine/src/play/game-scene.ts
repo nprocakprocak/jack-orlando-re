@@ -72,6 +72,7 @@ async function installLoaded(
   this.history.push(name);
   // l. 440: the mode goes to 0 only with the pointer verb; with another verb the cursor keeps it
   this.cursor.sceneStart(this.verbMode);
+  this.touchExitMode = 0;
   this.drawEnabled.sceneEnd(); // l. 4816
   this.startNoControl(name);
   this.bullet.close();

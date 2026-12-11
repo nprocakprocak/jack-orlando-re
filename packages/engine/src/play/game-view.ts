@@ -19,14 +19,32 @@ import { deathSequence } from "./game-film";
 import { heldImage } from "./game-inventory";
 import { scenePak } from "./game-scene";
 
-/** Touchscreen play hides the pointer (mode 0); other modes stay drawn. */
+/**
+ * Whether the touchscreen play cursor is drawn. No verb tool: hide every cursor
+ * except a latched exit arrow (modes 10–19) and a held item (mode 5).
+ */
+export function touchscreenCursorVisible(
+  touchscreen: boolean,
+  mode: number,
+  verbMode: number,
+  exitMode: number,
+): boolean {
+  if (!touchscreen) return true;
+  if (mode === 5) return true;
+  if (verbMode !== 0) return mode !== 0;
+  return exitMode !== 0 && mode >= 10 && mode <= 19;
+}
+
+/** Touchscreen play: drop the draw when {@link touchscreenCursorVisible} is false. */
 export function touchscreenCursor(
   touchscreen: boolean,
   mode: number,
   draw: CursorDraw | null,
+  verbMode = 0,
+  exitMode = 0,
 ): CursorDraw | null {
-  if (!touchscreen || mode !== 0) return draw;
-  return null;
+  if (!touchscreenCursorVisible(touchscreen, mode, verbMode, exitMode)) return null;
+  return draw;
 }
 
 /** The strip of the quick save over the scene (screen coordinates). */
@@ -111,6 +129,8 @@ export function view(this: GameState): PlayView | null {
       !!this.opts.touchscreen,
       this.cursor.mode,
       this.cursor.present(this.lastInput.x, this.lastInput.y),
+      this.verbMode,
+      this.touchExitMode,
     );
     return {
       surface: screen,
@@ -142,7 +162,13 @@ export function view(this: GameState): PlayView | null {
   const locked = (!!this.interpreter?.playerLocked() && !this.dialog?.menu) || deathSequence.call(this);
   const hidden = !this.interpreter || locked || this.phase !== "playing";
   if (!hidden) draw = this.cursor.present(this.lastInput.x + sc.scrollX, this.lastInput.y);
-  draw = touchscreenCursor(!!this.opts.touchscreen, this.cursor.mode, draw);
+  draw = touchscreenCursor(
+    !!this.opts.touchscreen,
+    this.cursor.mode,
+    draw,
+    this.verbMode,
+    this.touchExitMode,
+  );
   return {
     surface: sc.renderer.framebuffer,
     scrollX: sc.scrollX,
@@ -172,6 +198,8 @@ export function screenView(this: GameState, screen: Surface16): PlayView {
     !!this.opts.touchscreen,
     this.cursor.mode,
     this.cursor.present(this.lastInput.x, this.lastInput.y),
+    this.verbMode,
+    this.touchExitMode,
   );
   return {
     surface: screen,
