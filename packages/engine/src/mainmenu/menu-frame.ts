@@ -6,7 +6,7 @@ import type { MenuFields } from "./menu-state";
 // --- picture ---
 
 export function cursorImage(this: MenuFields): Surface16 | null {
-  if (!this.mouseInside || !this.hook) return null;
+  if (this.touchscreen || !this.mouseInside || !this.hook) return null;
   return this.discImage ? this.assets.discs[this.discFrame] : this.assets.arrows[this.arrowFrame];
 }
 
@@ -25,8 +25,10 @@ export function frame(this: MenuFields): Surface16 {
     case "loading": {
       s.pixels.set(this.still.pixels);
       // [engine, user decision] the disc cursor over "Loading" (the original removed the cursor sprite)
-      const d = this.assets.discs[this.discFrame];
-      if (this.mouseInside) blitKeyed(d, 0, 0, d.width, d.height, s, this.mouseX, this.mouseY);
+      if (!this.touchscreen && this.mouseInside) {
+        const d = this.assets.discs[this.discFrame];
+        blitKeyed(d, 0, 0, d.width, d.height, s, this.mouseX, this.mouseY);
+      }
       return s;
     }
   }

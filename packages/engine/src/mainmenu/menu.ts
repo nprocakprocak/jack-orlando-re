@@ -99,6 +99,7 @@ export interface MainMenuOptions {
   presentMs?: number;
   /** When false, omit Introduction (no INTRO.AVX). Default true. [engine] */
   introButton?: boolean;
+  touchscreen?: boolean;
   onEvent?: (e: MainMenuEvent) => void;
 }
 
@@ -117,7 +118,8 @@ export class MainMenu {
   private readonly presentMs: number;
   private readonly introButton: boolean;
   private readonly onEvent?: (e: MainMenuEvent) => void;
-
+  /** No cursor sprite under a finger tap. */
+  touchscreen = false;
   /** ms since the start */
   private t = 0;
   private phaseT0 = 0;
@@ -142,14 +144,11 @@ export class MainMenu {
   private hook = false;
   /** the menu runs (smoke and truck animate) */
   private active = false;
-  /** */
   private smokeDelay = SMOKE_FIRST_DELAY;
   /** the smoke sprite was Sprite_Set (Menu_FlxStep with == 1) */
   smokeShown = false;
-  /** / */
   private truckTicks = 0;
   truckShifted = false;
-  /**, */
   private arrowTicks = 0;
   private discTicks = 0;
   /** arrow frame 0..8, last mouse x, disc frame */
@@ -175,6 +174,7 @@ export class MainMenu {
     this.volume = options.musicVolume ?? DEFAULT_MUSIC_VOLUME;
     this.presentMs = options.presentMs ?? PRESENT_MS;
     this.introButton = options.introButton !== false;
+    this.touchscreen = options.touchscreen === true;
     this.onEvent = options.onEvent;
     this.nextPresent = this.presentMs;
     this.smoke = new MenuSmoke(assets.smoke);

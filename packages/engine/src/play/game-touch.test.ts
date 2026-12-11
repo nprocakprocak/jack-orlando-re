@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AreaState } from "../areas";
 import { PlayGame } from "./game";
 import { touchExitLatch } from "./game-click";
-import { touchscreenCursor } from "./game-view";
+import { touchAwareClickPoint, touchscreenCursor } from "./game-view";
 
 describe("play: touchscreen cursor hide", () => {
   const draw = { image: "WSK00", x: 0, y: 0, w: 18, h: 25, scale: 1 };
@@ -24,6 +24,13 @@ describe("play: touchscreen cursor hide", () => {
     // Latched exit arrow after an exit click.
     expect(touchscreenCursor(true, 17, draw, 0, 17)).toBe(draw);
     expect(touchscreenCursor(true, 10, draw, 0, 10)).toBe(draw);
+  });
+
+  it("touchAwareClickPoint skips the tip offset when the cursor is hidden", () => {
+    const tip = (x: number, y: number) => ({ x: x - 9, y: y - 12 });
+    expect(touchAwareClickPoint(true, false, 100, 200, tip)).toEqual({ x: 100, y: 200 });
+    expect(touchAwareClickPoint(true, true, 100, 200, tip)).toEqual({ x: 91, y: 188 });
+    expect(touchAwareClickPoint(false, false, 100, 200, tip)).toEqual({ x: 91, y: 188 });
   });
 });
 

@@ -41,6 +41,7 @@ export interface MenuFields {
   volume: number;
   presentMs: number;
   introButton: boolean;
+  touchscreen: boolean;
   onEvent?: (e: MainMenuEvent) => void;
   t: number;
   phaseT0: number;

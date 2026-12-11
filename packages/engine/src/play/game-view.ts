@@ -47,6 +47,21 @@ export function touchscreenCursor(
   return draw;
 }
 
+/**
+ * Mouse → click point. With a hidden touchscreen cursor the finger centre is the
+ * hit (the arrow tip offset would aim twelve pixels above the contact).
+ */
+export function touchAwareClickPoint(
+  touchscreen: boolean,
+  cursorVisible: boolean,
+  mouseX: number,
+  mouseY: number,
+  clickPoint: (x: number, y: number) => { x: number; y: number },
+): { x: number; y: number } {
+  if (touchscreen && !cursorVisible) return { x: mouseX, y: mouseY };
+  return clickPoint(mouseX, mouseY);
+}
+
 /** The strip of the quick save over the scene (screen coordinates). */
 export function noticeOverlay(this: GameState, sc: ScenePlayer): Overlay[] {
   const pic = this.notice.picture(sc.renderer.framebuffer, sc.scrollX);

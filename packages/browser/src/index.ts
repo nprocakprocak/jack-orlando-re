@@ -200,7 +200,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let startingGen = -1;
   const session = new Disposables();
   let generation = 0;
-  GuiWindow.tipShift = HAND_TIP;
+  // Drawn hand tip under GUI hits; touchscreen has no hand sprite — finger centre is the hit.
+  GuiWindow.tipShift = options.touchscreen ? { dx: 0, dy: 0 } : HAND_TIP;
   let startScreen: StartScreen | null = null;
   let startAssets: StartAssets | null = null;
   let pause: PauseBinding | null = null;
@@ -1023,6 +1024,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
         musicVolume: loadSettings().musicVol,
         previous: from,
         introButton,
+        touchscreen: options.touchscreen === true,
         onEvent: (e: MainMenuEvent) => {
           if (e.kind === "music") music?.handle(e.command);
           else feed({ type: "menuResult", result: e.result }, generation);
@@ -1140,7 +1142,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
 
   function hideStartScreen(): void {
     startScreen = null;
-    GuiWindow.tipShift = HAND_TIP;
+    GuiWindow.tipShift = options.touchscreen ? { dx: 0, dy: 0 } : HAND_TIP;
     canvas.style.cursor = "none";
     cancelAnimationFrame(startFrame);
   }

@@ -34,6 +34,18 @@ import { verbFrame, coatFrame, barFrame, bulletFrame } from "./game-inventory";
 import { keyFrame } from "./game-keys";
 import { refusalFrame } from "./game-dialog";
 import { firstSteps, addLog, enter } from "./game-scene";
+import { touchAwareClickPoint, touchscreenCursorVisible } from "./game-view";
+
+/** Click point: finger centre when the touchscreen cursor is not drawn. */
+function playClick(this: GameState, x: number, y: number): { x: number; y: number } {
+  return touchAwareClickPoint(
+    !!this.opts.touchscreen,
+    touchscreenCursorVisible(!!this.opts.touchscreen, this.cursor.mode, this.verbMode, this.touchExitMode),
+    x,
+    y,
+    (mx, my) => this.cursor.clickPoint(mx, my),
+  );
+}
 
 /** One 15 ms logic tick (Game_TimerTick + the step blocks of Game_Run). */
 export function update(this: GameState): void {
@@ -155,10 +167,10 @@ function dialogFrame(this: GameState, rawInput: PlayInput): PlayInput {
     if (!input.down && !input.pressed) this.talkArmed = true;
     if (d.menu) {
       // the answer menu has the mouse: a row is pressed and released ; the scene gets no click
-      // rows are hit by the cursor hotspot g_clickX/Y, not the raw mouse
+      // rows are hit by the cursor hotspot g_clickX/Y, not the raw mouse (finger centre on touchscreen)
       // Game_Run calls only while g_clickArmed != 0: the click that interrupted the line cleared it and it comes back
       // when the button is up, so a held button does not reach the rows (ReleaseGate)
-      const hot = this.cursor.clickPoint(input.x + sc.scrollX, input.y);
+      const hot = playClick.call(this, input.x + sc.scrollX, input.y);
       if (d.pointer(hot.x, hot.y, this.menuGate.update(true, input.down)) !== undefined) {
         this.audio.duckMusic(true);
         this.armed = false;
@@ -191,7 +203,7 @@ function hotspotFrame(this: GameState, rawInput: PlayInput): "verb" | undefined 
   const locked = playerHeld.call(this);
   const cursorEnabled = !locked;
   cursorEnableStep.call(this, locked, !!d?.menu);
-  let click = this.cursor.clickPoint(world.x, world.y);
+  let click = playClick.call(this, world.x, world.y);
   const port = interpreterPort(it);
   // cursor mode of the exit area under the hotspot
   this.cursor.mode = zoneCursorMode(sc.scene.areas, this.areas, {
@@ -211,7 +223,7 @@ function hotspotFrame(this: GameState, rawInput: PlayInput): "verb" | undefined 
   const opened = bulletFrame.call(this, input, world, locked);
   if (opened === "verb") return "verb";
   if (opened === "blocked") input = { ...input, pressed: false, down: false };
-  click = this.cursor.clickPoint(world.x, world.y);
+  click = playClick.call(this, world.x, world.y);
   // Cursor_UpdateHotspot (Game_Run, before the macros run): the script variables MOUSEX / MOUSEY = the hotspot g_clickX/Y,
   // refreshed every frame (scene coordinates: the mouse + scroll + the per-mode offset), not only at a click
   syncMouseVars.call(this, click);

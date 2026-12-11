@@ -85,7 +85,7 @@ export class GuiWindow {
    * shift from the mouse the window is told about to the point it tests. The original tests the raw mouse
    * (g_mouseX in Gui_RunWindow and Gui_ButtonUnderMouse), i.e. the centre of the hand image, so a control
    * reacted while the tip was 9 px left of and 12 px above it. The user took that for a bug: a host that draws
-   * the hand cursor sets HAND_TIP here so that a control reacts exactly under the tip; the start screen (system cursor) and the tests keep 0.
+   * the hand cursor sets HAND_TIP here so that a control reacts exactly under the tip; the start screen, a touchscreen host, and the tests keep 0.
    */
   static tipShift: { readonly dx: number; readonly dy: number } = { dx: 0, dy: 0 };
   readonly x: number;

@@ -355,6 +355,18 @@ describe("MainMenu flow", () => {
     expect(px(m.frame(), 639, 20)).toBe(BG);
   });
 
+  it("touchscreen: no arrow under the finger; buttons still press", () => {
+    const m = menuAt([], { touchscreen: true });
+    m.pointerMove(600, 20);
+    m.advance(7 * TICK_MS);
+    expect(px(m.frame(), 600, 20)).toBe(BG);
+    const [x, y] = buttonCenter(1);
+    m.pointerDown(x, y);
+    expect(m.pressedButton).toBe(1);
+    m.pointerUp(x, y);
+    expect(m.phase).toBe("close");
+  });
+
   it("New game: close blend, music fade-out, then LADEN and the result; ready after LOADING_MIN_MS (1000 ms)", () => {
     const ev: MainMenuEvent[] = [];
     const m = menuAt(ev);
