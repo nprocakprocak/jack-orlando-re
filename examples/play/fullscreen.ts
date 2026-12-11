@@ -72,6 +72,9 @@ export function bindFullscreen(stage: HTMLElement, canvas: HTMLCanvasElement): (
   const onKey = (ev: Event): void => {
     const e = ev as KeyboardEvent;
     if (!bareF(e)) return;
+    // Same gate as the touch button: grayed out until the engine mounts.
+    const fsBtn = doc.querySelector('.tool-toggle[data-touch-action="fullscreen"]');
+    if (fsBtn instanceof HTMLButtonElement && fsBtn.disabled) return;
     e.preventDefault();
     void toggleFullscreen(stage);
   };

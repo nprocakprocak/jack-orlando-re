@@ -37,6 +37,7 @@ export function bindPlayUi(): void {
 export function bindTouchPlayer(player: PlayerHandle): void {
   const screen = document.getElementById("screen");
   if (screen instanceof HTMLCanvasElement) bindExitOverlay(screen, player);
+  enableFullscreenButton();
   if (!isTouchscreen()) return;
   touchTarget = player;
   bindSlotNameInput(player);
@@ -46,6 +47,12 @@ export function bindTouchPlayer(player: PlayerHandle): void {
     syncCoatButton(ui);
     syncToolAvailability(ui);
   });
+}
+
+/** Fullscreen stays grayed out until the engine has a live mount. */
+function enableFullscreenButton(): void {
+  const btn = document.querySelector('.tool-toggle[data-touch-action="fullscreen"]');
+  if (btn instanceof HTMLButtonElement) btn.disabled = false;
 }
 
 function bindTouchControls(): void {
@@ -71,6 +78,7 @@ function bindTouchControls(): void {
         touchTarget?.toggleMiniMap();
         return;
       }
+      if (!touchTarget) return;
       const raw = button.dataset.touchTool;
       if (!raw || !TOUCH_TOOLS.has(raw as TouchTool)) return;
       const tool = raw as TouchTool;
@@ -79,17 +87,17 @@ function bindTouchControls(): void {
         const now = performance.now();
         if (now - lastCoatToggleMs < 400) return;
         lastCoatToggleMs = now;
-        touchTarget?.setTouchTool("coat");
+        touchTarget.setTouchTool("coat");
         return;
       }
       const wasPressed = button.getAttribute("aria-pressed") === "true";
       if (wasPressed) {
         setPressed(buttons, "none");
-        touchTarget?.setTouchTool("none");
+        touchTarget.setTouchTool("none");
         return;
       }
       setPressed(buttons, tool);
-      touchTarget?.setTouchTool(tool);
+      touchTarget.setTouchTool(tool);
     });
   }
 }
