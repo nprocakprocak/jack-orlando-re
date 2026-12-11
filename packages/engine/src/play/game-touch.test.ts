@@ -97,6 +97,20 @@ describe("play: touch inventory helpers", () => {
     expect(g.touchUi().cursorHidden).toBe(true);
   });
 
+  it("touchUi enables Ok for a held item with closed inventory when idle (cancel)", () => {
+    const g = touchGame({
+      cursor: { mode: 5, idle: true },
+      verbMode: 0,
+      inventory: { held: { name: "KEY.BM" } },
+    });
+    expect(g.touchUi()).toMatchObject({ usable: true, held: true, coatOpen: false });
+    (g as unknown as { coat: { isOpen: boolean } }).coat.isOpen = true;
+    expect(g.touchUi().usable).toBe(false);
+    (g as unknown as { coat: { isOpen: boolean } }).coat.isOpen = false;
+    (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor.idle = false;
+    expect(g.touchUi().usable).toBe(true);
+  });
+
   it("touchUi reports mapAvailable and gun for the palette", () => {
     const night = touchGame({
       sceneName: "SC040",

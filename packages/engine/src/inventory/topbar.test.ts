@@ -203,6 +203,24 @@ describe("TopBar: items", () => {
     expect(b.bar.cursorMode).toBe(5);
   });
 
+  it("after a touchscreen tap pick, the next press combines without an idle frame", () => {
+    const b = make(["A.BM-B.BM"]);
+    b.bar.touchscreen = true;
+    b.inv.add("A.BM", item());
+    b.inv.add("B.BM", item());
+    b.bar.requestOpen();
+    for (let i = 0; i < 20 && b.bar.state === "opening"; i++) b.bar.frame(at(300, 20), true);
+    const ax = slotX(b, 0);
+    const bx = slotX(b, 1);
+    b.bar.frame(at(ax, SY, { down: true, pressed: true }), true);
+    b.bar.frame(at(ax, SY), true);
+    expect(b.inv.held?.name).toBe("A.BM");
+    // Immediate press on the other slot (no idle re-arm frame in between).
+    b.bar.frame(click(bx, SY), true);
+    expect(b.started).toEqual(["A.BM-B.BM"]);
+    expect(b.inv.held).toBeNull();
+  });
+
   it("takes an item out of a slot (the slot is empty, the cursor holds it, mode 5) and puts it into another empty slot only in the drop zone", () => {
     const b = make();
     b.inv.add("A.BM", item());

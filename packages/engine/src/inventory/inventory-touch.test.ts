@@ -91,4 +91,33 @@ describe("CoatScreen touchscreen", () => {
     expect(inv.held).toBeNull();
     expect(screen.cursorMode).toBe(4);
   });
+
+  it("after a tap pick, the next press combines without an extra release", () => {
+    const started: string[] = [];
+    const inv = new Inventory();
+    const exits: CoatExit[] = [];
+    const host: CoatHost = {
+      startMacro: (name) => {
+        started.push(name);
+        return name === "A.BM-B.BM";
+      },
+      itemName: () => null,
+      onExit: (e) => exits.push(e),
+    };
+    const screen = new CoatScreen(inv, assets, host);
+    screen.touchscreen = true;
+    inv.add("A.BM", img());
+    inv.add("B.BM", img());
+    screen.open(false);
+    const [ax, ay] = cellXY(0, 0);
+    const [bx, by] = cellXY(1, 0);
+    screen.pointerDown(ax, ay, 0);
+    screen.pointerUp(ax, ay);
+    expect(inv.held?.name).toBe("A.BM");
+    // First press on the other item must start the macro (no second click).
+    screen.pointerDown(bx, by, 0);
+    expect(started).toEqual(["A.BM-B.BM"]);
+    expect(exits).toEqual([{ kind: "macro", name: "A.BM-B.BM" }]);
+    expect(inv.held).toBeNull();
+  });
 });

@@ -232,7 +232,7 @@ export class CoatScreen {
     const slot = c ? slotOfCell(c.col, c.row, this.viewRow) : -1;
     const hit = resolveTouchTap(tap, x, y, slot);
     if (hit === null) return;
-    this.armed = false;
+    // Pick completed on release: stay armed so the next press (Ok / combine) is not ignored.
     this.click(hit);
   }
 

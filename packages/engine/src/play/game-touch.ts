@@ -117,14 +117,20 @@ export function touchUi(this: GameState): {
   const mode = this.cursor.mode;
   const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
   const n = sceneNumber(this.sceneName);
+  const coatOpen = !!(this.coat?.isOpen || this.bar?.isOpen);
+  const held = !!this.inventory.held;
   // Ok confirms a verb / held-item cursor, not a latched exit arrow.
   const toolCursor = this.verbMode !== 0 || mode === 5;
+  // Over a reacting target: use the tool. Held item, closed inventory, idle (no
+  // RAMKA): a tap / Ok click puts it back — same as a desktop click into nothing.
+  const canUse = !this.cursor.idle && mode !== 0 && toolCursor;
+  const canCancelHeld = held && !coatOpen && this.cursor.idle && mode === 5;
   return {
     // Ok is also the talk-skip control while a line is spoken (cursor often idle then).
-    usable: (!this.cursor.idle && mode !== 0 && toolCursor) || talking,
+    usable: canUse || canCancelHeld || talking,
     mode,
-    coatOpen: !!(this.coat?.isOpen || this.bar?.isOpen),
-    held: !!this.inventory.held,
+    coatOpen,
+    held,
     talking,
     cursorHidden: touchCursorHidden.call(this),
     mapAvailable: mapAvailableIn(sceneChapter(n), n),

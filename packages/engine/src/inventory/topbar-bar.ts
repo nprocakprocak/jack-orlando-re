@@ -247,7 +247,11 @@ export class TopBar {
       else if (!input.down && this.touchTap) {
         const slot = resolveTouchTap(this.touchTap, x, y, over);
         this.touchTap = null;
-        if (slot !== null && this.armed) this.click(slot, x, y);
+        if (slot !== null && this.armed) {
+          this.click(slot, x, y);
+          // Pick completed on release: stay armed so the next press (Ok / combine) is not ignored.
+          this.armed = true;
+        }
       }
       return;
     }
