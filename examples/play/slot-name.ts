@@ -32,6 +32,7 @@ type Session = {
   onBlur(): void;
   onViewport(): void;
   onTouchUi(ui: SlotNameUi): void;
+  pinScroll(): void;
 };
 
 let session: Session | null = null;
@@ -72,6 +73,8 @@ export function bindSlotNameInput(player: PlayerHandle): void {
   let editing = false;
   let wasKeyboardOpen = false;
   let focusTries = 0;
+  let lockedScrollX = 0;
+  let lockedScrollY = 0;
 
   const send = (key: string): void => {
     player.keyDown(key);
@@ -84,13 +87,33 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     if (input.value !== next) input.value = next;
   };
 
+  const pinScroll = (): void => {
+    window.scrollTo(lockedScrollX, lockedScrollY);
+  };
+
+  const lockPageScroll = (): void => {
+    lockedScrollX = window.scrollX;
+    lockedScrollY = window.scrollY;
+    document.body.classList.add("slot-name-edit");
+    pinScroll();
+  };
+
+  const unlockPageScroll = (): void => {
+    document.body.classList.remove("slot-name-edit");
+    pinScroll();
+  };
+
   const dismissKeyboard = (): void => {
     if (document.activeElement === input) input.blur();
   };
 
   const raiseKeyboard = (): void => {
-    if (document.activeElement === input) return;
-    input.focus({ preventScroll: true });
+    lockPageScroll();
+    if (document.activeElement !== input) input.focus({ preventScroll: true });
+    pinScroll();
+    // Android may scroll on the next frames when the IME opens.
+    requestAnimationFrame(pinScroll);
+    requestAnimationFrame(() => requestAnimationFrame(pinScroll));
     wasKeyboardOpen = keyboardOpen();
   };
 
@@ -100,6 +123,7 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     applyValue(input.value);
     send("Enter");
     dismissKeyboard();
+    unlockPageScroll();
   };
 
   const cancelEdit = (): void => {
@@ -107,9 +131,11 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     confirmed = true;
     send("Escape");
     dismissKeyboard();
+    unlockPageScroll();
   };
 
   session = {
+    pinScroll,
     // Focus only after the engine has consumed the slot press. Focusing during
     // pointerup cancels the tap on Android, so the field never opens and Ok/Back no-op.
     afterPointerUp() {
@@ -177,6 +203,7 @@ export function bindSlotNameInput(player: PlayerHandle): void {
         confirmed = false;
         wasKeyboardOpen = false;
         dismissKeyboard();
+        unlockPageScroll();
         return;
       }
 
@@ -208,6 +235,19 @@ export function bindSlotNameInput(player: PlayerHandle): void {
   input.addEventListener("input", () => session?.onInput());
   input.addEventListener("keydown", (e) => session?.onKeyDown(e));
   input.addEventListener("blur", () => session?.onBlur());
-  window.visualViewport?.addEventListener("resize", () => session?.onViewport());
-  window.visualViewport?.addEventListener("scroll", () => session?.onViewport());
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (document.body.classList.contains("slot-name-edit")) session?.pinScroll();
+    },
+    { passive: true },
+  );
+  window.visualViewport?.addEventListener("resize", () => {
+    if (document.body.classList.contains("slot-name-edit")) session?.pinScroll();
+    session?.onViewport();
+  });
+  window.visualViewport?.addEventListener("scroll", () => {
+    if (document.body.classList.contains("slot-name-edit")) session?.pinScroll();
+    session?.onViewport();
+  });
 }

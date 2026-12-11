@@ -168,24 +168,21 @@ body.has-game #stage {
   min-height: 0;
 }
 
-/* Near-invisible but real-sized: Android IME Ok/Done is unreliable on 1×1 fields. */
+/* Near-invisible over the canvas (already on-screen) so focus/IME does not scroll the page. */
 .slot-name-form {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  height: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
 }
 
 .slot-name-input {
-  position: fixed;
+  position: absolute;
   left: 0;
-  bottom: 0;
+  top: 50%;
   width: 100%;
   height: 48px;
   margin: 0;
@@ -197,6 +194,13 @@ body.has-game #stage {
   color: transparent;
   background: transparent;
   pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* While the soft keyboard is up for a slot name, keep the page from jumping. */
+body.touchscreen.slot-name-edit {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Screen + exit highlight share one box so the overlay tracks the game. */
