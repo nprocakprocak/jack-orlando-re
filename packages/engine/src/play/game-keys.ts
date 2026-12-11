@@ -189,8 +189,11 @@ export function setDebugVerb(this: GameState, verb: number): boolean {
 export function openMiniMap(this: GameState): boolean {
   const mm = this.miniMap;
   if (!mm || !this.scene || this.phase !== "playing") return false;
+  const n = sceneNumber(this.sceneName);
+  // Same gate as the M key: chapters 2–3 and the listed night scenes only.
+  if (!mapAvailableIn(sceneChapter(n), n)) return false;
   mm.open(
-    loadMiniMapAssets(this.global, sceneChapter(sceneNumber(this.sceneName))),
+    loadMiniMapAssets(this.global, sceneChapter(n)),
     snapshot.call(this),
     this.mKeyHeld,
   );

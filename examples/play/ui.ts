@@ -38,6 +38,7 @@ export function bindTouchPlayer(player: PlayerHandle): void {
   player.onTouchUi((ui) => {
     if (touchTarget !== player) return;
     syncCoatButton(ui);
+    syncToolAvailability(ui);
   });
 }
 
@@ -108,6 +109,22 @@ function syncCoatButton(ui: { held: boolean; coatOpen: boolean }): void {
     const verbOn = buttons.some((b) => b !== coatBtn && b.dataset.touchTool && b.getAttribute("aria-pressed") === "true");
     if (!verbOn) setPressed(buttons, "none");
   }
+}
+
+/** Gray out map / Colt when the scene has no map or GUN is off. */
+function syncToolAvailability(ui: { mapAvailable: boolean; gun: boolean }): void {
+  const buttons = [...document.querySelectorAll(".tool-toggle")].filter(
+    (el): el is HTMLButtonElement => el instanceof HTMLButtonElement,
+  );
+  const mapBtn = buttons.find((b) => b.dataset.touchAction === "map");
+  const shootBtn = buttons.find((b) => b.dataset.touchTool === "shoot");
+  if (mapBtn) mapBtn.disabled = !ui.mapAvailable;
+  if (!shootBtn) return;
+  const shootWasOn = shootBtn.getAttribute("aria-pressed") === "true";
+  shootBtn.disabled = !ui.gun;
+  if (ui.gun || !shootWasOn) return;
+  setPressed(buttons, "none");
+  touchTarget?.setTouchTool("none");
 }
 
 function bindDropZone(): void {

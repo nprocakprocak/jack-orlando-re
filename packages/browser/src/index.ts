@@ -124,7 +124,7 @@ export interface PlayerHandle {
   toggleMiniMap(): void;
   /** Fires when the virtual cursor becomes usable (animating over a reaction). */
   onTouchUsable(cb: (usable: boolean) => void): void;
-  /** Fires when coat / held / mode / talking change (for syncing the coat button). */
+  /** Fires when coat / held / mode / talking / map / gun change (for syncing the palette). */
   onTouchUi(
     cb: (ui: {
       usable: boolean;
@@ -133,6 +133,8 @@ export interface PlayerHandle {
       held: boolean;
       talking: boolean;
       cursorHidden: boolean;
+      mapAvailable: boolean;
+      gun: boolean;
     }) => void,
   ): void;
 }
@@ -236,6 +238,8 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
         held: boolean;
         talking: boolean;
         cursorHidden: boolean;
+        mapAvailable: boolean;
+        gun: boolean;
       }) => void)
     | null = null;
   let stopped = false;
@@ -415,7 +419,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       lastTouchUsable = ui.usable;
       touchUsableCb?.(ui.usable);
     }
-    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}:${ui.cursorHidden}`;
+    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}:${ui.cursorHidden}:${ui.mapAvailable}:${ui.gun}`;
     if (key !== lastTouchUiKey) {
       lastTouchUiKey = key;
       touchUiCb?.(ui);

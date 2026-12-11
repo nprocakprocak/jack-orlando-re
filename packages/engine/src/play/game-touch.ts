@@ -1,6 +1,7 @@
 // Touch host helpers: coat toggle, stow the held item, usable-cursor snapshot.
 
 import { DIK_COAT } from "../inventory";
+import { mapAvailableIn, sceneChapter, sceneNumber } from "../keys";
 import type { GameState } from "./game-state";
 import { deathSequence } from "./game-film";
 import { playerHeld } from "./game-frame";
@@ -103,9 +104,14 @@ export function touchUi(this: GameState): {
   held: boolean;
   talking: boolean;
   cursorHidden: boolean;
+  /** Night map scenes only (same gate as M / toggleMiniMap). */
+  mapAvailable: boolean;
+  /** `GUN = 1`: the Colt verb exists. */
+  gun: boolean;
 } {
   const mode = this.cursor.mode;
   const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
+  const n = sceneNumber(this.sceneName);
   return {
     // Ok is also the talk-skip control while a line is spoken (cursor often idle then).
     usable: (!this.cursor.idle && mode !== 0) || talking,
@@ -114,5 +120,7 @@ export function touchUi(this: GameState): {
     held: !!this.inventory.held,
     talking,
     cursorHidden: touchCursorHidden.call(this),
+    mapAvailable: mapAvailableIn(sceneChapter(n), n),
+    gun: this.vars.get("GUN") === 1,
   };
 }

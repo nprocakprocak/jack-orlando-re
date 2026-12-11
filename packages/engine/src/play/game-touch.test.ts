@@ -46,12 +46,14 @@ describe("play: touch inventory helpers", () => {
       g,
       {
         phase: "playing",
+        sceneName: "SC001",
         cursor: { mode: 1, idle: false },
         coat: { isOpen: false },
         bar: null,
         inventory: { held: null },
         dialog: null,
         settings: { talkInterrupt: 1 },
+        vars: { get: () => 0 },
         interpreter: { playerLocked: () => false, macros: [], program: { commands: [] } },
         pendingMovie: null,
         opts: { touchscreen: true },
@@ -70,12 +72,24 @@ describe("play: touch inventory helpers", () => {
       held: false,
       talking: false,
       cursorHidden: false,
+      mapAvailable: false,
+      gun: false,
     });
     (g as unknown as { cursor: { idle: boolean } }).cursor.idle = true;
     expect(g.touchUi().usable).toBe(false);
     (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor = { mode: 0, idle: false };
     expect(g.touchUi().usable).toBe(false);
     expect(g.touchUi().cursorHidden).toBe(true);
+  });
+
+  it("touchUi reports mapAvailable and gun for the palette", () => {
+    const night = touchGame({
+      sceneName: "SC040",
+      vars: { get: (name: string) => (name === "GUN" ? 1 : 0) },
+    });
+    expect(night.touchUi()).toMatchObject({ mapAvailable: true, gun: true });
+    const day = touchGame({ sceneName: "SC001" });
+    expect(day.touchUi()).toMatchObject({ mapAvailable: false, gun: false });
   });
 
   it("touchUi enables Ok while a line is spoken with talk interrupt on", () => {
@@ -313,5 +327,19 @@ describe("play: touch inventory helpers", () => {
     expect(g.toggleMiniMap()).toBe(true);
     expect(keys).toEqual(["down", "up"]);
     expect(miniMap.isOpen).toBe(false);
+  });
+
+  it("toggleMiniMap does nothing when the map is not available", () => {
+    const opened: string[] = [];
+    const miniMap = {
+      isOpen: false,
+      open: () => {
+        opened.push("open");
+      },
+    };
+    const g = Object.create(PlayGame.prototype) as PlayGame;
+    Object.assign(g, { miniMap, phase: "playing", scene: {}, sceneName: "SC001" });
+    expect(g.toggleMiniMap()).toBe(false);
+    expect(opened).toEqual([]);
   });
 });
