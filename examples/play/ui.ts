@@ -7,6 +7,7 @@
 import type { PlayerHandle, TouchTool } from "jack-orlando-browser";
 import { bindExitOverlay, pulseExitOverlay } from "./exit-overlay";
 import { toggleFullscreen } from "./fullscreen";
+import { bindSlotNameInput, syncSlotNameUi } from "./slot-name";
 
 const TOUCH_TOOLS = new Set<TouchTool>(["coat", "look", "take", "hit", "shoot"]);
 
@@ -38,8 +39,10 @@ export function bindTouchPlayer(player: PlayerHandle): void {
   if (screen instanceof HTMLCanvasElement) bindExitOverlay(screen, player);
   if (!isTouchscreen()) return;
   touchTarget = player;
+  bindSlotNameInput(player);
   player.onTouchUi((ui) => {
     if (touchTarget !== player) return;
+    syncSlotNameUi(ui);
     syncCoatButton(ui);
     syncToolAvailability(ui);
   });

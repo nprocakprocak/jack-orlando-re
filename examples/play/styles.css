@@ -168,6 +168,22 @@ body.has-game #stage {
   min-height: 0;
 }
 
+/* Invisible; focused on touch only so the native soft keyboard opens for a slot name. */
+.slot-name-input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  border: 0;
+  pointer-events: none;
+  caret-color: transparent;
+  z-index: -1;
+}
+
 /* Screen + exit highlight share one box so the overlay tracks the game. */
 .game-stack {
   position: relative;

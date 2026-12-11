@@ -113,6 +113,12 @@ export function touchUi(this: GameState): {
   mapAvailable: boolean;
   /** `GUN = 1`: the Colt verb exists. */
   gun: boolean;
+  /** Save slot window is open (name entry may start). */
+  slotSaveOpen: boolean;
+  /** Slot description field open: slot index, or -1 when idle. */
+  editingSlot: number;
+  /** Text in that field, or null when not editing. */
+  editText: string | null;
 } {
   const mode = this.cursor.mode;
   const talking = !!(this.dialog?.talking && this.settings.talkInterrupt !== 0);
@@ -125,6 +131,7 @@ export function touchUi(this: GameState): {
   // RAMKA): a tap / Ok click puts it back — same as a desktop click into nothing.
   const canUse = !this.cursor.idle && mode !== 0 && toolCursor;
   const canCancelHeld = held && !coatOpen && this.cursor.idle && mode === 5;
+  const slotWin = this.slotUi?.win;
   return {
     // Ok is also the talk-skip control while a line is spoken (cursor often idle then).
     usable: canUse || canCancelHeld || talking,
@@ -135,5 +142,8 @@ export function touchUi(this: GameState): {
     cursorHidden: touchCursorHidden.call(this),
     mapAvailable: mapAvailableIn(sceneChapter(n), n),
     gun: this.vars.get("GUN") === 1,
+    slotSaveOpen: this.slotUi?.kind === "save",
+    editingSlot: slotWin?.editingSlot ?? -1,
+    editText: slotWin?.editText ?? null,
   };
 }

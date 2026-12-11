@@ -248,6 +248,9 @@ export interface GameState {
     cursorHidden: boolean;
     mapAvailable: boolean;
     gun: boolean;
+    slotSaveOpen: boolean;
+    editingSlot: number;
+    editText: string | null;
   };
   barFrame(input: PlayInput): boolean;
   barOverlays(sc: ScenePlayer): Overlay[];

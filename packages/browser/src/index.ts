@@ -138,7 +138,7 @@ export interface PlayerHandle {
   exitAreas(): ExitAreasFrame | null;
   /** Fires when the virtual cursor becomes usable (animating over a reaction). */
   onTouchUsable(cb: (usable: boolean) => void): void;
-  /** Fires when coat / held / mode / talking / map / gun change (for syncing the palette). */
+  /** Fires when coat / held / mode / talking / map / gun / slot edit change (for syncing the palette). */
   onTouchUi(
     cb: (ui: {
       usable: boolean;
@@ -149,8 +149,13 @@ export interface PlayerHandle {
       cursorHidden: boolean;
       mapAvailable: boolean;
       gun: boolean;
+      slotSaveOpen: boolean;
+      editingSlot: number;
+      editText: string | null;
     }) => void,
   ): void;
+  /** Inject a key into the running game (slot name field on touch). */
+  keyDown(key: string, repeat?: boolean): boolean;
 }
 
 /** Fetch game files from `baseUrl`. A text/html body counts as missing, the same way a dev server's fallback page does. */
@@ -256,6 +261,9 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
         cursorHidden: boolean;
         mapAvailable: boolean;
         gun: boolean;
+        slotSaveOpen: boolean;
+        editingSlot: number;
+        editText: string | null;
       }) => void)
     | null = null;
   let stopped = false;
@@ -440,7 +448,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       lastTouchUsable = ui.usable;
       touchUsableCb?.(ui.usable);
     }
-    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}:${ui.cursorHidden}:${ui.mapAvailable}:${ui.gun}`;
+    const key = `${ui.usable}:${ui.mode}:${ui.coatOpen}:${ui.held}:${ui.talking}:${ui.cursorHidden}:${ui.mapAvailable}:${ui.gun}:${ui.slotSaveOpen}:${ui.editingSlot}:${ui.editText ?? ""}`;
     if (key !== lastTouchUiKey) {
       lastTouchUiKey = key;
       touchUiCb?.(ui);
@@ -1193,6 +1201,10 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     },
     onTouchUi(cb) {
       touchUiCb = cb;
+    },
+    keyDown(key, repeat = false) {
+      if (stopped || !game) return false;
+      return game.keyDown(key, repeat);
     },
   };
 }

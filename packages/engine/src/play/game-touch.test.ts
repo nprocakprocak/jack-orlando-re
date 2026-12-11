@@ -96,6 +96,9 @@ describe("play: touch inventory helpers", () => {
       cursorHidden: false,
       mapAvailable: false,
       gun: false,
+      slotSaveOpen: false,
+      editingSlot: -1,
+      editText: null,
     });
     (g as unknown as { cursor: { idle: boolean } }).cursor.idle = true;
     expect(g.touchUi().usable).toBe(false);
