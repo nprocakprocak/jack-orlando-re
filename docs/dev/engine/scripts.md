@@ -331,7 +331,7 @@ Wired in `packages/engine/src/play/host.ts`:
 
 | Command | Call |
 |---|---|
-| `PICKUP` / `GIVE` / `SHOOTF` / `SLAPF n` (0x90, 0x92–0x94) | `Gestures.command` ([gestures.md](gestures.md)). The insertion starts with `ScenePlayer.startGlobalInsertion` (`Ins_StartGlobal`, with no search of the scene's insertions). The result is `"repeat"` or `"done"` directly. `SLAP` is set through `ctx.vars` |
+| `PICKUP` / `GIVE` / `SHOOTF` / `SLAPF n` (0x90, 0x92–0x94) | `Gestures.command` ([gestures.md](gestures.md)). The insertion starts with `ScenePlayer.startGlobalInsertion` (`Ins_StartGlobal`, with no search of the scene's insertions). When that returns false (no such `GLOBAL.ICS` section), the host aborts the wait and returns `"done"`. Otherwise the result is `"repeat"` or `"done"`. `SLAP` is set through `ctx.vars` |
 | the end of Jack's insertion | the event `jackInsertionEnded` carries `global` (`JackUpdate.insertionGlobal`). **Every** insertion from `GLOBAL.ICS` (a gesture, the guard, idle) goes to `SceneHost.jackInsertionEnded(true)` and then `Gestures.globalInsertionEnd` (it clears `SLAP` and `SHOOT`, and the guard continues). A scene insertion goes to `finish("jack:ins")` as before. The fix of the bug after idle lives in the module, and it is the default |
 | `SHOWANIMAFRAME` 0x1c, `SETDARKNESSANIMA` 0x68, `BRIGHTNESSE` 0x41, `CLEARANIMABUFFER` 0x82, `MOVEEP` 0x4c, `RELATIVEMULP` 0x8a | methods of `ScenePlayer`. Always "done", including when the name is missing (the original does not check) |
 | `EXTRA 1` | like `HAVEGUN` (neither command changes the scale of Jack standing; the uniform is `JackAnimator.uniform`): `items.setGun(true)` (`Cursor_LoadSet2` `00408a40`). The cursor set and the icon on the bullet follow the variable `GUN` |

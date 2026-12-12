@@ -68,6 +68,20 @@ describe("SceneHost: commands of chapter 1", () => {
     expect(f.it.vars.get("A")).toBe(1);
   });
 
+  it("GIVE whose GLOBAL.ICS section is missing does not hang the macro", () => {
+    const s = setup("[A] Give 0 Let A 1");
+    s.scene.startGlobalInsertion = (n: string, f: number, m: number) => {
+      s.scene.calls.push(`gins ${n} ${f} ${m}`);
+      return false;
+    };
+    s.it.start("A");
+    step(s);
+    expect(s.scene.calls[0]).toMatch(/^gins DAJE_DO_WYC_DP_L /);
+    expect(s.host.gestures.state).toBe(0);
+    step(s);
+    expect(s.it.vars.get("A")).toBe(1);
+  });
+
   it("the object commands of reach the scene and are 'done' whatever they return", () => {
     const s = setup(
       "[A] ShowAnimaFrame DRB 13 SetDarknessAnima SZYBY 0.7 BrightnessE D0 0.5 ClearAnimaBuffer FLX0 MoveEP SAS 17 -3 RelativeMulP BOB 0.8 RelativeMulP JACK 0.9 Let A 1",

@@ -17,7 +17,7 @@ Four script commands play a short **global insertion** of Jack (a section of `GL
 
 The gesture scale multiplier is always **1.0** (`push 0x3f800000`), including the continuation in `Game_Run` (`00432c1a`: `68 00 00 80 3f … e8`, `add esp, 0xc`; the recovered listing drops the third argument there). The frame scale is Jack's scale × 1, clamped to 0.1…1 (`0043302c`, [animation.md](animation.md)). Calls go through the stub `00401974` (a jump to `00403110`).
 
-All 102 names below exist in `GLOBAL.ICS`.
+All 102 names below exist in the full game's `GLOBAL.ICS`. The Demo Episode archive keeps only a short list (idle, a few pickup and slap sections, and three put-away poses facing up).
 
 ## Choosing the insertion
 
@@ -94,6 +94,7 @@ The command checks the state at step 20 of the frame. The insertion ends at step
 - `SHOOTF n` with `n > 1`, or `SLAPF n` with `n > 2`, sets state 1 with no insertion. The macro hangs. It does not occur in the data.
 - `SLAP = 1` is visible only until the end of the first insertion. In the guard loop it is already 0.
 - `RUNINSERTION JACK` during a gesture (state 1) would replace the global insertion with a scene one. The end takes the scene branch, the state stays 1, and the gesture macro hangs. That follows from the code. It was not searched for in the data.
+- **Missing `GLOBAL.ICS` section.** `ScenePlayer.startGlobalInsertion` returns false when the name is absent. The Demo Episode `GLOBAL.ICS` has 23 sections and omits every `DAJE_DO_WYC_*` name that `GIVE 0` asks for. Leaving state 1 would lock the click macro (music and scene animations keep running). The host calls `Gestures.abortMissing()` and returns `"done"`, so the macro continues (the hand-over pose is skipped; the line after `GIVE` still runs).
 
 ### Idle and gestures
 

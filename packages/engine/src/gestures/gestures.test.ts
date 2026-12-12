@@ -229,4 +229,14 @@ describe("state", () => {
     g.reset();
     expect(g.state).toBe(0);
   });
+
+  it("abortMissing clears state 1 when the host could not start the section", () => {
+    const g = new Gestures();
+    g.command(C.GIVE, 0, jack(1));
+    expect(g.state).toBe(1);
+    g.abortMissing();
+    expect(g.state).toBe(0);
+    g.abortMissing();
+    expect(g.state).toBe(0);
+  });
 });

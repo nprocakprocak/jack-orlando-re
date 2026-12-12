@@ -150,6 +150,15 @@ export class Gestures {
     this.state = 0;
   }
 
+  /**
+   * The host asked for a GLOBAL.ICS section that is not there (`startGlobalInsertion` returned
+   * false). Clear state 1 so the macro does not wait for an insertion that never started.
+   * The Demo Episode archive ships only a few gesture sections.
+   */
+  abortMissing(): void {
+    if (this.state === 1) this.state = 0;
+  }
+
   /** Runs one gesture command; undefined for other codes. */
   command(code: number, arg: number, jack: JackInfo): GestureStep | undefined {
     switch (code) {

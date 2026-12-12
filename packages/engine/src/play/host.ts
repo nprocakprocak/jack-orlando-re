@@ -313,7 +313,13 @@ export class SceneHost implements ScriptHost {
     const g = this.gestures.command(cmd.code, a[0], this.jackInfo());
     if (!g) return "unhandled";
     if (g.vars) for (const [k, v] of Object.entries(g.vars)) ctx.vars.set(k, v);
-    if (g.start) sc.startGlobalInsertion(g.start.name, g.start.facing, g.start.scaleMul);
+    if (g.start) {
+      // Missing section (Demo Episode GLOBAL.ICS): do not leave state 1 with nothing to end.
+      if (!sc.startGlobalInsertion(g.start.name, g.start.facing, g.start.scaleMul)) {
+        this.gestures.abortMissing();
+        return "done";
+      }
+    }
     return g.result;
   }
 
