@@ -2,7 +2,15 @@
 
 import { debugVerbAllowed } from "../bulletmenu";
 import { DIK_COAT } from "../inventory";
-import { DIK, keyActions, mapAvailableIn, sceneChapter, sceneNumber, type KeyContext } from "../keys";
+import {
+  backspaceTarget,
+  DIK,
+  keyActions,
+  mapAvailableIn,
+  sceneChapter,
+  sceneNumber,
+  type KeyContext,
+} from "../keys";
 import { DIK_MAP, loadMiniMapAssets } from "../minimap";
 import { isNoControlScene } from "../map";
 import type { GameState } from "./game-state";
@@ -32,6 +40,7 @@ const KEY_DIK: Readonly<Record<string, number>> = {
   F10: DIK.F10,
   m: DIK.M,
   M: DIK.M, // the small map
+  Backspace: DIK.BACKSPACE, // leave a building / alley for the parent scene
 };
 
 /**
@@ -108,6 +117,7 @@ export function keyUp(this: GameState, key: string): void {
 export function keyContext(this: GameState): KeyContext {
   const d = this.dialog;
   const locked = playerHeld.call(this);
+  const scene = sceneNumber(this.sceneName);
   return {
     sceneNoControl: isNoControlScene(this.sceneName),
     answerMenuOpen: !!d?.menu,
@@ -116,7 +126,8 @@ export function keyContext(this: GameState): KeyContext {
     topBarOpen: this.bar?.isOpen ?? false,
     topBarFolded: true,
     macroPlayerLocked: locked,
-    keysEnabled: true,
+    // LOCKWALK / UNLOCKWALK clear and set walkAllowed; Backspace needs keysEnabled
+    keysEnabled: this.host?.walkAllowed ?? true,
     facesShown: !!d && (d.faceView("L") !== null || d.faceView("R") !== null),
     menuVar: this.vars.get("MENU") !== 0,
     barFlag: this.scrolling,
@@ -127,15 +138,15 @@ export function keyContext(this: GameState): KeyContext {
     cursorMode: this.cursor.mode,
     optionsRequest: this.optionsRequest,
     coatRequest: this.coatRequest,
-    mapAvailable: mapAvailableIn(sceneChapter(sceneNumber(this.sceneName)), sceneNumber(this.sceneName)), //
-    backspace: undefined,
+    mapAvailable: mapAvailableIn(sceneChapter(scene), scene),
+    backspace: backspaceTarget(scene, (n) => this.vars.get(n)),
     canSave: this.sceneSaveable && this.jackPlaced,
   };
 }
 
 /**
- * The key step of the frame: F4 (menu) and F10 (leave the game?) open the menu, F1 (or the mouse) the coat; the rest (F2/F3/F5/F6 saves -
- *, M map, Backspace) is read and dropped. F4 is read as a *held* key in the original (`Input_IsKeyDown`); here it counts
+ * The key step of the frame: Backspace changes scene (hard cut), F4/F10 open the menu, F1 (or the mouse) the coat,
+ * F2/F3/F5/F6 saves, M the map. F4 is read as a *held* key in the original (`Input_IsKeyDown`); here it counts
  * for the frame after the press only, so closing the menu with F4 still held does not open it again (deviation).
  */
 export function keyFrame(this: GameState): boolean {
@@ -145,6 +156,13 @@ export function keyFrame(this: GameState): boolean {
   this.takeFlag = false; // clears the flag at the macro's next step, which follows this key step
   const down = new Set<number>(pressed.has(DIK.F4) ? [DIK.F4] : []);
   for (const a of keyActions({ pressed, down, lastChar: 0 }, ctx)) {
+    if (a.kind === "backspace") {
+      this.vars.set("LAST", a.last);
+      this.fadeRequested = false;
+      this.pendingScene = a.file.replace(/\.CCG$/i, "");
+      this.addLog(`← Backspace → ${this.pendingScene} (LAST=${a.last})`);
+      return true;
+    }
     if (a.kind === "options") return this.openMenu("main");
     if (a.kind === "quit") return this.openMenu("quit");
     if (a.kind === "coat") return this.openCoat();

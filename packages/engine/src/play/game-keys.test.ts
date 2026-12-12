@@ -73,6 +73,54 @@ describe("play: keys and a loaded save (synthetic)", () => {
     expect(press("F6")).toEqual(["quickLoad"]);
   });
 
+  it("Backspace leaves a building for the parent scene with LAST set and no fade", () => {
+    const { g } = keyStub();
+    g.sceneName = "SC011";
+    g.vars = new Variables(
+      new Map([
+        ["MENU", 1],
+        ["LAST", 0],
+      ]),
+    );
+    g.fadeRequested = true;
+    g.pendingScene = null;
+    expect(g.keyDown("Backspace")).toBe(true);
+    expect(callPlay(g, "keyFrame")).toBe(true);
+    expect(g.pendingScene).toBe("SC005B");
+    expect(g.vars.get("LAST")).toBe(11);
+    expect(g.fadeRequested).toBe(false);
+    expect(g.log.some((entry: { text: string }) => entry.text.includes("Backspace"))).toBe(true);
+  });
+
+  it("Backspace does nothing without a table entry or when walk is locked", () => {
+    const street = keyStub();
+    street.g.sceneName = "SC006";
+    street.g.vars = new Variables(
+      new Map([
+        ["MENU", 1],
+        ["LAST", 12],
+      ]),
+    );
+    street.g.pendingScene = null;
+    street.g.keyDown("Backspace");
+    expect(callPlay(street.g, "keyFrame")).toBe(false);
+    expect(street.g.pendingScene).toBeNull();
+
+    const locked = keyStub();
+    locked.g.sceneName = "SC011";
+    locked.g.vars = new Variables(
+      new Map([
+        ["MENU", 1],
+        ["LAST", 0],
+      ]),
+    );
+    locked.g.pendingScene = null;
+    locked.g.host = { walkAllowed: false };
+    locked.g.keyDown("Backspace");
+    expect(callPlay(locked.g, "keyFrame")).toBe(false);
+    expect(locked.g.pendingScene).toBeNull();
+  });
+
   it("an open menu or coat eats F4, and a shown face blocks it in keyFrame", () => {
     const menu = keyStub();
     menu.g.menu = { isOpen: true, keyDown() {} };
