@@ -59,12 +59,13 @@ export const SLOT_TEXTS_EN: SlotTexts = {
 };
 
 /**
- * German slot titles. `saveTitle` falls back to English (opaque in the listing).
+ * German slot titles. `saveTitle` is an engine reconstruction (the original save
+ * window was removed; no German caption was recovered).
  * `empty` is an engine label (not in the original string table).
  */
 export const SLOT_TEXTS_DE: SlotTexts = {
   loadTitle: "Welches Spiel möchten Sie laden=?",
-  saveTitle: SLOT_TEXTS_EN.saveTitle,
+  saveTitle: "Wählen Sie die Position zum Speichern:",
   newGame: "Neues Spiel beginnen",
   cancel: "Abbruch",
   empty: "(leer)",

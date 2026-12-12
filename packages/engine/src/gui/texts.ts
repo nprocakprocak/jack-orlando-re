@@ -97,13 +97,9 @@ export const TEXTS_EN: GuiTexts = {
   ok: "Ok",
 };
 
-/**
- * Language 'D'. Fields that the Polish Steam listing never named in cleartext
- * (`mainMenu`, volume labels, `confirmQuit`, toggle `yes`/`no`) fall back to English
- * until those exe strings are recovered.
- */
+/** Language 'D' (captions from the German build menus). */
 export const TEXTS_DE: GuiTexts = {
-  ...TEXTS_EN,
+  title: "/2- Jack Orlando -",
   newGame: "Neues Spiel beginnen",
   load: "Spiel laden",
   save: "Aktuelles Spiel speichern",
@@ -117,12 +113,20 @@ export const TEXTS_DE: GuiTexts = {
   talkInterruption: "Sprachunterbrechung",
   showText: "Dialogtext",
   showBullet: "Patrone zeigen",
-  yes: "Ja",
-  no: "Nein",
+  /** Toggle captions in Spielsteuerung / Audio-Steuerung. */
+  yes: "An",
+  no: "Aus",
+  mainMenu: "Hauptmenü",
   audioOptionsTitle: "Audio-Steuerung",
+  musicVolume: "Musiklautstärke",
+  sfxVolume: "SFX Lautstärke",
+  talkVolume: "Sprachausgabe Lautstärke",
   reverseStereo: "Stereo umkehren",
   surround: "Pseudo-Surround Musik",
   musicDown: "Leisere Musik beim Dialog",
+  /** `daß` is the spelling in the German build; `=` is a 3 px gap before `?`. */
+  confirmQuit: "Sind Sie sicher, daß Sie nicht mehr spielen möchten=?",
   confirmYes: " Ja ",
   confirmNo: " Nein ",
+  ok: "Ok",
 };

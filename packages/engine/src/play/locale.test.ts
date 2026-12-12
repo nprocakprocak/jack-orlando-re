@@ -51,5 +51,19 @@ describe("locale selectors", () => {
     expect(startTexts("D").easy).toContain("Leichte");
     expect(slotTexts("E").cancel).toBe("Cancel");
     expect(slotTexts("D").cancel).toBe("Abbruch");
+    expect(slotTexts("D").saveTitle).toContain("Speichern");
+  });
+
+  it("uses German menu captions from the German build", () => {
+    expect(TEXTS_DE.mainMenu).toBe("Hauptmenü");
+    expect(TEXTS_DE.musicVolume).toBe("Musiklautstärke");
+    expect(TEXTS_DE.sfxVolume).toBe("SFX Lautstärke");
+    expect(TEXTS_DE.talkVolume).toBe("Sprachausgabe Lautstärke");
+    expect(TEXTS_DE.yes).toBe("An");
+    expect(TEXTS_DE.no).toBe("Aus");
+    expect(TEXTS_DE.confirmQuit).toContain("daß");
+    expect(TEXTS_DE.confirmYes.trim()).toBe("Ja");
+    expect(MAIN_MENU_TEXTS_DE.quit).toBe("Spiel beenden");
+    expect(VERB_TEXTS.D.pointer).toBe("Gehe zu, Sprechen");
   });
 });

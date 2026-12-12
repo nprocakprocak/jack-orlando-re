@@ -19,6 +19,7 @@ export const JACK_REFUSALS_EN: BundledRefusal[] = [
   { text: "Bad idea.", voice: "N030.SND", width: 80 },
 ];
 
+/** Captions match the German build (N010 / N020 / N030). */
 export const JACK_REFUSALS_DE: BundledRefusal[] = [
   { text: "So wird das wohl nichts.", voice: "N010.SND", width: 220 },
   { text: "Damit kann man sicherlich etwas gescheiteres anstellen.", voice: "N020.SND", width: 275 },
