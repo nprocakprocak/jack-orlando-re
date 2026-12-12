@@ -10,6 +10,12 @@ export const DEMO_SCENE = "SC008B";
 export const START_SCENE = "SC001";
 /** Demo Episode fallback when START_SCENE is absent. */
 export const DEMO_FALLBACK_SCENE = "SC034";
+/**
+ * LAST for a new game on DEMO_FALLBACK_SCENE: SC034 [PRE]/[INIT] place Jack
+ * at the lobby walk area and start TR202 only when LAST is 33 (entry from SC033).
+ * Demo saves open with that value; VARIABLE.ALL still ships LAST = 5.
+ */
+export const DEMO_ENTRY_LAST = 33;
 
 async function sceneExists(files: GameFiles, scene: string): Promise<boolean> {
   const path = `Action/${scene}.phk`;
@@ -56,4 +62,31 @@ export async function chooseStart(
 /** Force easy (LIGHTVER) when the assets are the Demo Episode. */
 export function withDemoEasy(opts: PlayOptions, demo: boolean): PlayOptions {
   return demo ? { ...opts, easy: true, demo: true } : { ...opts, demo: false };
+}
+
+/**
+ * Demo new game on SC034: set LAST so [PRE]/[INIT] run the street-entry branch
+ * (position 350,370 and ActiveMacro MUSIC). Skipped when `vars` already sets LAST.
+ */
+export function applyDemoEntryLast(
+  vars: { set(name: string, value: number): void },
+  demo: boolean,
+  scene: string,
+  preset?: Record<string, number>,
+): void {
+  if (!demo || scene !== DEMO_FALLBACK_SCENE) return;
+  if (preset && "LAST" in preset) return;
+  vars.set("LAST", DEMO_ENTRY_LAST);
+}
+
+/** chooseStart, then applyDemoEntryLast for the scene create will enter. */
+export async function prepareStart(
+  game: { startScene: string; vars: { set(name: string, value: number): void } },
+  files: GameFiles,
+  demo: boolean,
+  opts: Pick<PlayOptions, "start" | "vars"> = {},
+): Promise<string> {
+  const enter = await chooseStart(game, files, demo, opts.start);
+  applyDemoEntryLast(game.vars, demo, enter, opts.vars);
+  return enter;
 }

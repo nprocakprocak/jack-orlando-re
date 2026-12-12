@@ -5,6 +5,7 @@ import type { MenuAction } from "../gui";
 import type { GameConfig } from "../settings/config";
 import type { PlayInput } from "./types";
 import type { GameState } from "./game-state";
+import { applyDemoEntryLast } from "./demo";
 import { snapshot, finish } from "./game-save";
 import { clearInventory } from "./game-inventory";
 
@@ -109,6 +110,7 @@ export function newGame(this: GameState): void {
   this.refusal = null;
   if (this.dialog) this.dialog.jackUniform = false;
   if (this.opts.easy) this.vars.set("GUN", 1);
+  applyDemoEntryLast(this.vars, !!this.opts.demo, this.startScene);
   this.audio.silence();
   this.audio.music.trackName = "";
   this.history.length = 0;

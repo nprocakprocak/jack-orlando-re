@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDemoEntryLast,
   chooseStart,
+  DEMO_ENTRY_LAST,
   DEMO_FALLBACK_SCENE,
   DEMO_SCENE,
   START_SCENE,
   detectDemo,
+  prepareStart,
   resolveStartScene,
   withDemoEasy,
 } from "./demo";
@@ -108,5 +111,35 @@ describe("withDemoEasy", () => {
   it("forces easy when demo is true", () => {
     expect(withDemoEasy({ easy: false }, true)).toEqual({ easy: true, demo: true });
     expect(withDemoEasy({ easy: true }, false)).toEqual({ easy: true, demo: false });
+  });
+});
+
+describe("applyDemoEntryLast", () => {
+  it("sets LAST to 33 for a demo start on SC034", () => {
+    const values = new Map<string, number>([["LAST", 5]]);
+    applyDemoEntryLast({ set: (n, v) => values.set(n, v) }, true, DEMO_FALLBACK_SCENE);
+    expect(values.get("LAST")).toBe(DEMO_ENTRY_LAST);
+  });
+
+  it("leaves LAST alone when PlayOptions.vars already sets it", () => {
+    const values = new Map<string, number>([["LAST", 5]]);
+    applyDemoEntryLast({ set: (n, v) => values.set(n, v) }, true, DEMO_FALLBACK_SCENE, { LAST: 37 });
+    expect(values.get("LAST")).toBe(5);
+  });
+
+  it("does nothing outside the demo hotel start", () => {
+    const values = new Map<string, number>([["LAST", 5]]);
+    applyDemoEntryLast({ set: (n, v) => values.set(n, v) }, false, DEMO_FALLBACK_SCENE);
+    applyDemoEntryLast({ set: (n, v) => values.set(n, v) }, true, START_SCENE);
+    expect(values.get("LAST")).toBe(5);
+  });
+});
+
+describe("prepareStart", () => {
+  it("enters SC034 and sets LAST for a demo without SC001", async () => {
+    const values = new Map<string, number>([["LAST", 5]]);
+    const game = { startScene: START_SCENE, vars: { set: (n: string, v: number) => values.set(n, v) } };
+    expect(await prepareStart(game, withScene(DEMO_FALLBACK_SCENE), true)).toBe(DEMO_FALLBACK_SCENE);
+    expect(values.get("LAST")).toBe(DEMO_ENTRY_LAST);
   });
 });

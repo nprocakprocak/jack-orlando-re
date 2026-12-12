@@ -7,11 +7,14 @@ export type { ExitHighlightArea } from "../areas/exit-highlight";
 export type { LanguageCode } from "./language";
 export { detectLanguage, detectPolishLanguage, isPolishDcn } from "./language";
 export {
+  applyDemoEntryLast,
   chooseStart,
+  DEMO_ENTRY_LAST,
   DEMO_FALLBACK_SCENE,
   DEMO_SCENE,
   START_SCENE,
   detectDemo,
+  prepareStart,
   resolveStartScene,
 } from "./demo";
 export {

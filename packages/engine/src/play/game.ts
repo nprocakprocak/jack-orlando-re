@@ -42,7 +42,7 @@ import { parseVariables, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { SceneHost } from "./host";
 import { AutoIncClock } from "./host";
-import { chooseStart, detectDemo, withDemoEasy } from "./demo";
+import { detectDemo, prepareStart, withDemoEasy } from "./demo";
 import { applyLanver, detectLanguage, type LanguageCode } from "./language";
 import { autosaveBase, guiTexts, quickSaveBase, refusalsFor } from "./locale";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
@@ -314,7 +314,7 @@ export class PlayGame {
         game.audio.loadPreviews(sample("SFX.S16"), sample("TALK.S16"));
       }
     }
-    await game.enter(await chooseStart(game, files, !!playOpts.demo, opts.start));
+    await game.enter(await prepareStart(game, files, !!playOpts.demo, opts));
     return game;
   }
   get menuOpen(): boolean {
