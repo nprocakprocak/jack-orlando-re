@@ -43,7 +43,7 @@ export interface PlayInput {
 }
 
 export interface PlayOptions {
-  /** first scene, default SC001 */
+  /** first scene; absent = resolveStartScene (SC001, or SC034 in a demo without SC001) */
   start?: string;
   /** UI / LANVER language; absent = detected from SC001 dialogue id 10 */
   language?: import("./language").LanguageCode;
@@ -78,7 +78,7 @@ export interface PlayOptions {
   /** Easy version (`g_easyVersion`): `GUN = 1` at the start and in a new game, `LIGHTVER = 1` at every scene start */
   easy?: boolean;
   /**
-   * Demo Episode assets. Absent = detected from SC008B plus the SC006 show-car GoToScene.
+   * Demo Episode assets. Absent = detected from Action/SC008B.phk.
    * When true, easy mode is forced (LIGHTVER).
    */
   demo?: boolean;

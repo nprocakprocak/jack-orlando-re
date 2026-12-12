@@ -1,54 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { Pak } from "../formats/pak";
-import { encrypt } from "../formats/textcrypt";
 import {
-  DEMO_LINK_MACRO,
-  DEMO_LINK_SCENE,
+  chooseStart,
+  DEMO_FALLBACK_SCENE,
   DEMO_SCENE,
+  START_SCENE,
   detectDemo,
+  resolveStartScene,
   withDemoEasy,
 } from "./demo";
 import type { GameFiles } from "./types";
 
 const ascii = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
-const lines = (...l: string[]) => ascii(l.join("\r\n") + "\r\n");
-
-function pakBytes(files: Record<string, Uint8Array>): Uint8Array {
-  const names = Object.keys(files);
-  let dirSize = 16;
-  for (const n of names) dirSize += 12 + n.length + 1;
-  const out = new Uint8Array(dirSize + names.reduce((s, n) => s + files[n].length, 0));
-  const v = new DataView(out.buffer);
-  out.set(ascii("PAK\0"));
-  v.setUint32(4, names.length, true);
-  v.setUint32(8, dirSize, true);
-  let pos = 16;
-  let off = dirSize;
-  for (const n of names) {
-    v.setUint32(pos, off, true);
-    v.setUint32(pos + 4, files[n].length, true);
-    v.setUint32(pos + 8, n.length + 1, true);
-    out.set(ascii(n), pos + 12);
-    pos += 12 + n.length + 1;
-    out.set(files[n], off);
-    off += files[n].length;
-  }
-  return out;
-}
-
-function demoLinkMcc(target: string): Uint8Array {
-  return encrypt(
-    lines(
-      "[PRE]",
-      "Let LOC1 1",
-      `[${DEMO_LINK_MACRO}]`,
-      "Let LAST 6",
-      `GoToScene ${target}`,
-      "[OTHER]",
-      "GoToScene SC000D",
-    ),
-  );
-}
 
 function filesOf(map: Record<string, Uint8Array>): GameFiles {
   const lower = new Map(Object.entries(map).map(([k, v]) => [k.toLowerCase(), v]));
@@ -64,46 +26,81 @@ function filesOf(map: Record<string, Uint8Array>): GameFiles {
   };
 }
 
+function withScene(...names: string[]): GameFiles {
+  const map: Record<string, Uint8Array> = {};
+  for (const n of names) map[`Action/${n}.phk`] = ascii("x");
+  return filesOf(map);
+}
+
 describe("detectDemo", () => {
-  it("is true when SC008B exists and the link macro goes there", async () => {
-    const files = filesOf({
-      [`Action/${DEMO_SCENE}.phk`]: pakBytes({ "X.BM": ascii("x") }),
-      [`Action/${DEMO_LINK_SCENE}.phk`]: pakBytes({
-        [`${DEMO_LINK_SCENE}.MCC`]: demoLinkMcc(DEMO_SCENE),
-      }),
-    });
-    expect(await detectDemo(files)).toBe(true);
-    expect(new Pak(await files.read(`Action/${DEMO_LINK_SCENE}.phk`)).find(`${DEMO_LINK_SCENE}.MCC`)).toBeTruthy();
+  it("is true when SC008B exists", async () => {
+    expect(await detectDemo(withScene(DEMO_SCENE))).toBe(true);
   });
 
   it("is false when SC008B is missing", async () => {
-    const files = filesOf({
-      [`Action/${DEMO_LINK_SCENE}.phk`]: pakBytes({
-        [`${DEMO_LINK_SCENE}.MCC`]: demoLinkMcc(DEMO_SCENE),
-      }),
-    });
-    expect(await detectDemo(files)).toBe(false);
+    expect(await detectDemo(filesOf({}))).toBe(false);
   });
 
-  it("is false when the link macro goes elsewhere", async () => {
-    const files = filesOf({
-      [`Action/${DEMO_SCENE}.phk`]: pakBytes({ "X.BM": ascii("x") }),
-      [`Action/${DEMO_LINK_SCENE}.phk`]: pakBytes({
-        [`${DEMO_LINK_SCENE}.MCC`]: demoLinkMcc("SC000D"),
-      }),
-    });
-    expect(await detectDemo(files)).toBe(false);
+  it("is true when only read is available and SC008B opens", async () => {
+    const files: GameFiles = {
+      async read(rel) {
+        if (rel.toLowerCase() === `action/${DEMO_SCENE.toLowerCase()}.phk`) return ascii("x");
+        throw new Error(`missing ${rel}`);
+      },
+    };
+    expect(await detectDemo(files)).toBe(true);
   });
 
-  it("is false when the GoToScene is in another macro only", async () => {
-    const mcc = encrypt(
-      lines("[PRE]", `[${DEMO_LINK_MACRO}]`, "Let LAST 6", "[OTHER]", `GoToScene ${DEMO_SCENE}`),
-    );
-    const files = filesOf({
-      [`Action/${DEMO_SCENE}.phk`]: pakBytes({ "X.BM": ascii("x") }),
-      [`Action/${DEMO_LINK_SCENE}.phk`]: pakBytes({ [`${DEMO_LINK_SCENE}.MCC`]: mcc }),
-    });
+  it("is false when only read is available and SC008B fails", async () => {
+    const files: GameFiles = {
+      async read() {
+        throw new Error("missing");
+      },
+    };
     expect(await detectDemo(files)).toBe(false);
+  });
+});
+
+describe("resolveStartScene", () => {
+  it("picks SC001 when it exists (retail)", async () => {
+    expect(await resolveStartScene(withScene(START_SCENE), false)).toBe(START_SCENE);
+  });
+
+  it("picks SC001 when both SC001 and SC034 exist in a demo", async () => {
+    expect(await resolveStartScene(withScene(START_SCENE, DEMO_FALLBACK_SCENE), true)).toBe(START_SCENE);
+  });
+
+  it("picks SC034 in a demo when SC001 is missing", async () => {
+    expect(await resolveStartScene(withScene(DEMO_FALLBACK_SCENE), true)).toBe(DEMO_FALLBACK_SCENE);
+  });
+
+  it("is null in a demo when neither start scene exists", async () => {
+    expect(await resolveStartScene(withScene(DEMO_SCENE), true)).toBeNull();
+  });
+
+  it("is null in retail when SC001 is missing even if SC034 exists", async () => {
+    expect(await resolveStartScene(withScene(DEMO_FALLBACK_SCENE), false)).toBeNull();
+  });
+});
+
+describe("chooseStart", () => {
+  it("sets home to SC034 in a demo without SC001 and enters that scene", async () => {
+    const game = { startScene: START_SCENE };
+    const enter = await chooseStart(game, withScene(DEMO_FALLBACK_SCENE), true);
+    expect(enter).toBe(DEMO_FALLBACK_SCENE);
+    expect(game.startScene).toBe(DEMO_FALLBACK_SCENE);
+  });
+
+  it("keeps an explicit override for enter while home stays resolved", async () => {
+    const game = { startScene: START_SCENE };
+    const enter = await chooseStart(game, withScene(START_SCENE), false, "SC050");
+    expect(enter).toBe("SC050");
+    expect(game.startScene).toBe(START_SCENE);
+  });
+
+  it("throws when no start scene exists", async () => {
+    const game = { startScene: START_SCENE };
+    await expect(chooseStart(game, filesOf({}), false)).rejects.toThrow(/SC001/);
   });
 });
 

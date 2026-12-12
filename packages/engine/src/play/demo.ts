@@ -1,39 +1,56 @@
-// Demo Episode build: SC008B is present, and SC006's show-car macro jumps there.
-// That edition forces the easy version (LIGHTVER); the start screen locks the toggle.
+// Demo Episode build: SC008B is present. That edition forces the easy version
+// (LIGHTVER); the start screen locks the toggle. The first scene is SC001 when
+// present, otherwise SC034 in the demo set.
 
-import { Pak } from "../formats/pak";
-import { macroHasGoto } from "../formats/scene-mcc";
-import { decrypt } from "../formats/textcrypt";
 import type { GameFiles, PlayOptions } from "./types";
 
 /** Scene archive that marks the Demo Episode set. */
 export const DEMO_SCENE = "SC008B";
-/** Hub whose macro is rewritten in the demo to leave for DEMO_SCENE. */
-export const DEMO_LINK_SCENE = "SC006";
-/** Macro in DEMO_LINK_SCENE that contains GoToScene DEMO_SCENE in the demo build. */
-export const DEMO_LINK_MACRO = "POKAZANIE-AUTOJAC.PBM";
+/** Default first scene (retail and demos that ship it). */
+export const START_SCENE = "SC001";
+/** Demo Episode fallback when START_SCENE is absent. */
+export const DEMO_FALLBACK_SCENE = "SC034";
 
-/**
- * True when the assets look like the Demo Episode: Action/SC008B.phk exists, and
- * SC006's DEMO_LINK_MACRO contains GoToScene SC008B.
- */
-export async function detectDemo(files: GameFiles): Promise<boolean> {
-  const scenePath = `Action/${DEMO_SCENE}.phk`;
-  const linkPath = `Action/${DEMO_LINK_SCENE}.phk`;
+async function sceneExists(files: GameFiles, scene: string): Promise<boolean> {
+  const path = `Action/${scene}.phk`;
   try {
-    if (files.exists) {
-      if (!(await files.exists(scenePath))) return false;
-      if (!(await files.exists(linkPath))) return false;
-    } else {
-      await files.read(scenePath);
-    }
-    const pak = new Pak(await files.read(linkPath));
-    const entry = pak.find(`${DEMO_LINK_SCENE}.MCC`);
-    if (!entry) return false;
-    return macroHasGoto(decrypt(pak.read(entry)), DEMO_LINK_MACRO, DEMO_SCENE);
+    if (files.exists) return await files.exists(path);
+    await files.read(path);
+    return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * True when the assets look like the Demo Episode: Action/SC008B.phk exists.
+ */
+export async function detectDemo(files: GameFiles): Promise<boolean> {
+  return sceneExists(files, DEMO_SCENE);
+}
+
+/**
+ * First scene for New game / the Load backdrop: SC001 when present; in a demo
+ * without SC001, SC034 when that archive exists; otherwise null (caller fails).
+ */
+export async function resolveStartScene(files: GameFiles, demo: boolean): Promise<string | null> {
+  if (await sceneExists(files, START_SCENE)) return START_SCENE;
+  if (demo && (await sceneExists(files, DEMO_FALLBACK_SCENE))) return DEMO_FALLBACK_SCENE;
+  return null;
+}
+
+/** Sets `game.startScene` (New game home) and returns the scene create should enter. */
+export async function chooseStart(
+  game: { startScene: string },
+  files: GameFiles,
+  demo: boolean,
+  override?: string,
+): Promise<string> {
+  const home = await resolveStartScene(files, demo);
+  const enter = override ?? home;
+  if (!enter) throw new Error(`missing Action/${START_SCENE}.phk`);
+  game.startScene = home ?? enter;
+  return enter;
 }
 
 /** Force easy (LIGHTVER) when the assets are the Demo Episode. */

@@ -170,7 +170,7 @@ export function fileWindow(
 
 /**
  * "Load a game" of the main menu: `Game_Run` with `g_loadOnStart` (set by `Game_Main` for launcher result 3) calls
- * `Menu_Load` in the first frame of SC001. The window opens over the scene. A cancel returns to the main menu
+ * `Menu_Load` in the first frame of the start scene. The window opens over the scene. A cancel returns to the main menu
  * (engine departure: the original leaves SC001 as a new game). False = the scene is not playing yet (the page tries again
  * next frame).
  */

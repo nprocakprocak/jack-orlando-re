@@ -94,7 +94,7 @@ export function applySetting(this: GameState, key: keyof GameConfig): void {
 /**
  * "Start a new game" (Menu_InGameOptions and Game_Run): `Cursor_LoadSet1`, `Inventory_Clear`,
  * `Var_LoadAll` (every variable back to VARIABLE.ALL), the uniform off; the easy version then gets `Cursor_LoadSet2` + `GUN = 1`.
- * `Game_Run` loads `SC001.CCG` without a fade. **Hypothesis:** the sound is stopped (the code that does this was not found).
+ * `Game_Run` loads `startScene` without a fade. **Hypothesis:** the sound is stopped (the code that does this was not found).
  */
 export function newGame(this: GameState): void {
   this.fadeRequested = false;
@@ -112,9 +112,10 @@ export function newGame(this: GameState): void {
   this.audio.silence();
   this.audio.music.trackName = "";
   this.history.length = 0;
-  this.addLog("→ nowa gra: SC001");
+  const start = this.startScene;
+  this.addLog(`→ nowa gra: ${start}`);
   this.phase = "loading";
-  this.loadPromise = this.enter("SC001")
+  this.loadPromise = this.enter(start)
     .catch(() => undefined)
     .finally(() => {
       this.loadPromise = null;

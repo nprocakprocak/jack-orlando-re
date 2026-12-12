@@ -42,12 +42,11 @@ import { parseVariables, Variables } from "../script";
 import type { EdgeState } from "./edgescroll";
 import type { SceneHost } from "./host";
 import { AutoIncClock } from "./host";
-import { detectDemo, withDemoEasy } from "./demo";
+import { chooseStart, detectDemo, withDemoEasy } from "./demo";
 import { applyLanver, detectLanguage, type LanguageCode } from "./language";
 import { autosaveBase, guiTexts, quickSaveBase, refusalsFor } from "./locale";
 import type { GameFiles, LogLine, Phase, PlayInput, PlayOptions, PlayView } from "./types";
 import type { GameState, DialogAssets, RunningFilm, RunningMovie, JackRefusal } from "./game-state";
-
 export {
   MOVIE_FADE_STEP_MS,
   type GameFiles,
@@ -87,6 +86,7 @@ export class PlayGame {
   phase: Phase = "loading";
   transition: SceneTransition | null = null;
   sceneName = "";
+  startScene = "SC001"; // New game / load backdrop (resolveStartScene)
   /** the scene the scripts asked for with GOTOSCENE */
   pendingScene: string | null = null;
   /** REFRESHSCREEN was run: the next scene change fades (g_mixingPending) */
@@ -314,7 +314,7 @@ export class PlayGame {
         game.audio.loadPreviews(sample("SFX.S16"), sample("TALK.S16"));
       }
     }
-    await game.enter(opts.start ?? "SC001");
+    await game.enter(await chooseStart(game, files, !!playOpts.demo, opts.start));
     return game;
   }
   get menuOpen(): boolean {

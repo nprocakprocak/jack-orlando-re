@@ -33,6 +33,7 @@ import {
   guiTexts,
   mainMenuTexts,
   PlayGame,
+  resolveStartScene,
   startTexts,
   waitText,
   type ExitHighlightArea,
@@ -1058,7 +1059,13 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
 
   async function prepareGame(gen: number): Promise<void> {
     try {
-      const created = await buildGame("SC001", gen);
+      const demo = await ensureDemo();
+      const start = await resolveStartScene(files, demo);
+      if (!start) {
+        feed({ type: "gameReady", ok: false }, gen);
+        return;
+      }
+      const created = await buildGame(start, gen);
       if (stopped || gen !== generation) {
         created.audio.silence();
         return;

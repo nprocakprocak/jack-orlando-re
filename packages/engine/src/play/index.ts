@@ -6,7 +6,14 @@ export { exitHighlightAreas } from "../areas/exit-highlight";
 export type { ExitHighlightArea } from "../areas/exit-highlight";
 export type { LanguageCode } from "./language";
 export { detectLanguage, detectPolishLanguage, isPolishDcn } from "./language";
-export { DEMO_LINK_MACRO, DEMO_LINK_SCENE, DEMO_SCENE, detectDemo } from "./demo";
+export {
+  chooseStart,
+  DEMO_FALLBACK_SCENE,
+  DEMO_SCENE,
+  START_SCENE,
+  detectDemo,
+  resolveStartScene,
+} from "./demo";
 export {
   autosaveBase,
   guiTexts,

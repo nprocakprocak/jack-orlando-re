@@ -85,6 +85,7 @@ export interface GameState {
   phase: Phase;
   transition: SceneTransition | null;
   sceneName: string;
+  startScene: string;
   pendingScene: string | null;
   fadeRequested: boolean;
   ticks: number;
