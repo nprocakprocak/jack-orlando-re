@@ -201,9 +201,14 @@ function bindModal(openBtnId: string, backdropId: string): void {
   const open = (): void => {
     backdrop.classList.add("open");
     backdrop.setAttribute("aria-hidden", "false");
+    const closeBtn = backdrop.querySelector<HTMLElement>("[data-close-modal]");
+    closeBtn?.focus();
   };
 
   const close = (): void => {
+    if (backdrop.contains(document.activeElement)) {
+      openBtn.focus();
+    }
     backdrop.classList.remove("open");
     backdrop.setAttribute("aria-hidden", "true");
   };
