@@ -2,6 +2,7 @@
   "name": "jack-orlando-desktop",
   "private": true,
   "version": "0.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Desktop window that serves a directory or a ZIP and mounts the player page.",
   "scripts": {

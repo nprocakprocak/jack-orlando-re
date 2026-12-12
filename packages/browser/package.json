@@ -1,6 +1,7 @@
 {
   "name": "jack-orlando-browser",
   "version": "0.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Browser session that mounts the engine on a canvas.",
   "files": [

@@ -10,6 +10,10 @@ Currently only Polish version is supported, sorry. Working on English version as
 
 Running this engine requires assets from a legally acquired copy of the game. Those assets are not published in this repository. It has no archives, no executable, and no pictures of the game.
 
+## License
+
+This repository's source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). That license covers only the code in this repository. Game assets remain subject to the rights holder's terms and must come from a copy you already own.
+
 In order to prepare the assets, install the original game in a directory. Then provide the path to the game in `JO_GAME_DIR` environment variable (see below) and run the engine. Alternatively, you can archive the game assets into a zip file and pass it to the engine. You can simply zip all files in the game folder, however not all files are required, for example executables are not used at all. For the actual assets list, see [Assets](docs/guide/assets.md).
 
 ## Build
