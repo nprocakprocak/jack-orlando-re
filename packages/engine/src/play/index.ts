@@ -12,14 +12,18 @@ export {
   isGermanDcn,
   isPolishDcn,
 } from "./language";
+export type { GameEdition } from "./demo";
 export {
   applyDemoEntryLast,
   chooseStart,
   DEMO_ENTRY_LAST,
   DEMO_FALLBACK_SCENE,
   DEMO_SCENE,
+  DIRECTORS_CUT_SCENE,
   START_SCENE,
   detectDemo,
+  detectDirectorsCut,
+  detectEdition,
   prepareStart,
   resolveStartScene,
 } from "./demo";
@@ -30,6 +34,7 @@ export {
   quickSaveBase,
   refusalsFor,
   slotTexts,
+  startDetectionLines,
   startTexts,
   verbTexts,
   waitText,

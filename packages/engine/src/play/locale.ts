@@ -13,7 +13,14 @@ import {
   QUICK_NAME_PL,
 } from "../save/quick";
 import { SLOT_TEXTS_DE, SLOT_TEXTS_EN, SLOT_TEXTS_PL, type SlotTexts } from "../save/slots";
-import { START_TEXTS_DE, START_TEXTS_EN, START_TEXTS_PL, type StartTexts } from "../start/screen";
+import {
+  START_TEXTS_DE,
+  START_TEXTS_EN,
+  START_TEXTS_PL,
+  type StartDetection,
+  type StartTexts,
+} from "../start/screen";
+import type { GameEdition } from "./demo";
 import type { LanguageCode } from "./language";
 import {
   JACK_REFUSALS_DE,
@@ -48,6 +55,17 @@ export function startTexts(language: LanguageCode): StartTexts {
   if (language === "P") return START_TEXTS_PL;
   if (language === "D") return START_TEXTS_DE;
   return START_TEXTS_EN;
+}
+
+/** Language and edition lines for the start screen, in the menu language. */
+export function startDetectionLines(language: LanguageCode, edition: GameEdition): StartDetection {
+  const st = startTexts(language);
+  const editionName =
+    edition === "demo" ? st.editionDemo : edition === "directorsCut" ? st.editionDirectorsCut : st.editionFull;
+  return {
+    language: `${st.detectedLanguage}: ${st.languageName}`,
+    edition: `${st.detectedEdition}: ${editionName}`,
+  };
 }
 
 export function waitText(language: LanguageCode): string {

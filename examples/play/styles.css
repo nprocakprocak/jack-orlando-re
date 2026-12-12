@@ -472,7 +472,7 @@ body.touchscreen:has(#stage:fullscreen) .tool-palette {
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .tool-palette {
+  body.has-game .tool-palette {
     display: flex;
   }
 

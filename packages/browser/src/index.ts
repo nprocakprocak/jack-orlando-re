@@ -26,7 +26,7 @@ import {
 } from "jack-orlando-re/mainmenu";
 import { bindPause, browserStorage, readPauseOnBlur, type PauseBinding } from "jack-orlando-re/pause";
 import {
-  detectDemo,
+  detectEdition,
   detectLanguage,
   drawOverlays,
   exitHighlightAreas,
@@ -34,9 +34,11 @@ import {
   mainMenuTexts,
   PlayGame,
   resolveStartScene,
+  startDetectionLines,
   startTexts,
   waitText,
   type ExitHighlightArea,
+  type GameEdition,
   type GameFiles,
   type LanguageCode,
   type PlayInput,
@@ -225,7 +227,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
   let preparedGame: PlayGame | null = null;
   let openLoadPending = false;
   let languageReady: Promise<LanguageCode> | null = null;
-  let demoReady: Promise<boolean> | null = null;
+  let editionReady: Promise<GameEdition> | null = null;
   let demoCached = false;
   let introReady: Promise<boolean> | null = null;
   const startStore = new StartStore();
@@ -319,14 +321,18 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     return languageReady;
   }
 
-  function ensureDemo(): Promise<boolean> {
-    if (!demoReady) {
-      demoReady = detectDemo(files).then((d) => {
-        demoCached = d;
-        return d;
+  function ensureEdition(): Promise<GameEdition> {
+    if (!editionReady) {
+      editionReady = detectEdition(files).then((edition) => {
+        demoCached = edition === "demo";
+        return edition;
       });
     }
-    return demoReady;
+    return editionReady;
+  }
+
+  function ensureDemo(): Promise<boolean> {
+    return ensureEdition().then((edition) => edition === "demo");
   }
 
   function ensureIntroButton(): Promise<boolean> {
@@ -783,7 +789,9 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       });
     }
     const binding = bindPause(window, document, loop, {
-      pauseOnBlur: options.pauseOnBlur ?? readPauseOnBlur("", browserStorage()),
+      pauseOnBlur: options.touchscreen
+        ? true
+        : (options.pauseOnBlur ?? readPauseOnBlur("", browserStorage())),
       onChange: (paused) => {
         game?.audio.mixer.setPaused(paused);
         menuMixer?.setPaused(paused);
@@ -1135,18 +1143,27 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       setInfo(`start screen: ${e instanceof Error ? e.message : String(e)}`);
       throw e;
     }
-    const [lang, demo] = await Promise.all([ensureLanguage(), ensureDemo()]);
+    const [lang, edition] = await Promise.all([ensureLanguage(), ensureEdition()]);
     if (stopped) return;
+    const demo = edition === "demo";
     const modes = startStore.loadModes();
     if (demo) modes.easy = true;
     const texts = startTexts(lang);
+    const hidden = [
+      ...(demo ? (["easy"] as const) : []),
+      ...(options.touchscreen ? (["pauseOnBlur"] as const) : []),
+    ];
     startScreen = new StartScreen({
       assets: startAssets.menu,
       texts: guiTexts(lang),
       startTexts: options.touchscreen ? { ...texts, fullscreenHint: "" } : texts,
       background: startAssets.background,
-      state: { modes, pauseOnBlur: startStore.loadPauseOnBlur() },
-      locked: demo ? ["easy"] : undefined,
+      state: {
+        modes,
+        pauseOnBlur: options.touchscreen ? true : startStore.loadPauseOnBlur(),
+      },
+      hidden: hidden.length ? hidden : undefined,
+      detection: startDetectionLines(lang, edition),
     });
     GuiWindow.tipShift = { dx: 0, dy: 0 };
     canvas.style.cursor = "default";

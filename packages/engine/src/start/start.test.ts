@@ -22,6 +22,8 @@ import {
 } from "./modes";
 import {
   BACKGROUND_DARKEN,
+  DETECT_EDITION_Y,
+  DETECT_LANG_Y,
   HINT_Y,
   LABEL_X,
   ROW_DY,
@@ -31,6 +33,7 @@ import {
   START_W,
   START_Y,
   StartScreen,
+  TITLE_Y,
   VALUE_H,
   VALUE_W,
   VALUE_X,
@@ -246,12 +249,25 @@ describe("StartScreen", () => {
   it("the title asks for a mode, and a line under Start names the fullscreen key", () => {
     expect(START_TEXTS_PL.title).toBe("/2- Wybierz tryb gry -");
     expect(START_TEXTS_PL.fullscreenHint).toBe("Naciśnij F, aby przełączać tryb pełnoekranowy");
-    expect(fills(screen(), COLOR_YELLOW, 0, START_Y)).toBeGreaterThan(0);
-    expect(fills(screen(MODE_PENDING, { ...START_TEXTS_PL, title: "" }), COLOR_YELLOW, 0, START_Y)).toBe(0);
+    expect(fills(screen(), COLOR_YELLOW, TITLE_Y, START_Y)).toBeGreaterThan(0);
+    expect(fills(screen(MODE_PENDING, { ...START_TEXTS_PL, title: "" }), COLOR_YELLOW, TITLE_Y, START_Y)).toBe(0);
     expect(fills(screen(), COLOR_WHITE, HINT_Y, HINT_Y + 8)).toBeGreaterThan(0);
     expect(
       fills(screen(MODE_PENDING, { ...START_TEXTS_PL, fullscreenHint: "" }), COLOR_WHITE, HINT_Y, HINT_Y + 8),
     ).toBe(0);
+  });
+
+  it("draws detection lines above the title when provided", () => {
+    const withDet = new StartScreen({
+      assets: fakeAssets(),
+      texts: TEXTS_PL,
+      background: flat(640, 480, 0x7bef),
+      state: STATE,
+      detection: { language: "Wykryto język: polski", edition: "Wersja gry: demo" },
+    });
+    expect(fills(withDet, COLOR_WHITE, DETECT_LANG_Y, DETECT_EDITION_Y)).toBeGreaterThan(0);
+    expect(fills(withDet, COLOR_WHITE, DETECT_EDITION_Y, TITLE_Y)).toBeGreaterThan(0);
+    expect(fills(screen(), COLOR_WHITE, DETECT_LANG_Y, DETECT_EDITION_Y)).toBe(0);
   });
 
   it("the Start button and Enter start", () => {
@@ -296,29 +312,33 @@ describe("StartScreen", () => {
     expect(s.rows().map((r) => r.value)).toEqual(["Górna belka", "Tak", "Sloty w grze", "Tak"]);
   });
 
-  it("a locked easy row shows the demo note, stays on Yes, and does not sink", () => {
+  it("hides the easy row for demo and forces easy on", () => {
     const s = new StartScreen({
       assets: fakeAssets(),
       texts: TEXTS_PL,
       background: flat(640, 480, 0x7bef),
-      state: { modes: { ...defaultModes(), easy: true }, pauseOnBlur: true },
+      state: { modes: defaultModes(), pauseOnBlur: true },
       pending: NONE,
-      locked: ["easy"],
+      hidden: ["easy"],
     });
-    expect(s.rows()[1]).toMatchObject({
-      key: "easy",
-      label: `Wersja łatwa ${START_TEXTS_PL.easyDemo}`,
-      value: "Tak",
-      pending: null,
-    });
-    const raised = s.render().pixels.slice();
-    const sx = s.win.x + VALUE_X + (VALUE_W >> 1);
-    const sy = s.win.y + ROW_Y0 + ROW_DY + (VALUE_H >> 1);
-    expect(s.pointerDown(sx, sy)).toEqual([]);
-    expect(s.render().pixels).toEqual(raised);
-    expect(s.pointerUp(sx, sy)).toEqual([]);
+    expect(s.rows().map((r) => r.key)).toEqual(["inventory", "saves", "pauseOnBlur"]);
     expect(s.state.modes.easy).toBe(true);
-    expect(clickRow(s, 0)[0]).toMatchObject({ key: "inventory" });
+    expect(s.press("easy")).toEqual([]);
+    expect(clickRow(s, 1)[0]).toMatchObject({ key: "saves" });
+  });
+
+  it("hides pauseOnBlur for touchscreen and forces it on", () => {
+    const s = new StartScreen({
+      assets: fakeAssets(),
+      texts: TEXTS_PL,
+      background: flat(640, 480, 0x7bef),
+      state: { modes: defaultModes(), pauseOnBlur: false },
+      pending: NONE,
+      hidden: ["pauseOnBlur"],
+    });
+    expect(s.rows().map((r) => r.key)).toEqual(["inventory", "easy", "saves"]);
+    expect(s.state.pauseOnBlur).toBe(true);
+    expect(s.press("pauseOnBlur")).toEqual([]);
   });
 
   it("pending rows are darkened, ready rows are not", () => {

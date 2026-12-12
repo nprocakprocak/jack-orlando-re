@@ -5,8 +5,11 @@ import {
   DEMO_ENTRY_LAST,
   DEMO_FALLBACK_SCENE,
   DEMO_SCENE,
+  DIRECTORS_CUT_SCENE,
   START_SCENE,
   detectDemo,
+  detectDirectorsCut,
+  detectEdition,
   prepareStart,
   resolveStartScene,
   withDemoEasy,
@@ -61,6 +64,30 @@ describe("detectDemo", () => {
       },
     };
     expect(await detectDemo(files)).toBe(false);
+  });
+});
+
+describe("detectDirectorsCut", () => {
+  it("is true when SC201 exists", async () => {
+    expect(await detectDirectorsCut(withScene(DIRECTORS_CUT_SCENE))).toBe(true);
+  });
+
+  it("is false when SC201 is missing", async () => {
+    expect(await detectDirectorsCut(filesOf({}))).toBe(false);
+  });
+});
+
+describe("detectEdition", () => {
+  it("picks demo when SC008B exists even with SC201", async () => {
+    expect(await detectEdition(withScene(DEMO_SCENE, DIRECTORS_CUT_SCENE))).toBe("demo");
+  });
+
+  it("picks directorsCut when SC201 exists and SC008B does not", async () => {
+    expect(await detectEdition(withScene(DIRECTORS_CUT_SCENE, START_SCENE))).toBe("directorsCut");
+  });
+
+  it("picks full when neither marker scene exists", async () => {
+    expect(await detectEdition(withScene(START_SCENE))).toBe("full");
   });
 });
 

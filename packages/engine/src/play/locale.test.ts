@@ -9,6 +9,7 @@ import {
   quickSaveBase,
   refusalsFor,
   slotTexts,
+  startDetectionLines,
   startTexts,
   verbTexts,
   waitText,
@@ -52,6 +53,21 @@ describe("locale selectors", () => {
     expect(slotTexts("E").cancel).toBe("Cancel");
     expect(slotTexts("D").cancel).toBe("Abbruch");
     expect(slotTexts("D").saveTitle).toContain("Speichern");
+  });
+
+  it("writes detection lines in the menu language", () => {
+    expect(startDetectionLines("P", "demo")).toEqual({
+      language: "Wykryto język: polski",
+      edition: "Wersja gry: demo",
+    });
+    expect(startDetectionLines("E", "full")).toEqual({
+      language: "Detected language: English",
+      edition: "Game version: full",
+    });
+    expect(startDetectionLines("D", "directorsCut")).toEqual({
+      language: "Erkannte Sprache: Deutsch",
+      edition: "Spielversion: Director's Cut",
+    });
   });
 
   it("uses German menu captions from the German build", () => {
