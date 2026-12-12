@@ -274,7 +274,7 @@ export class PlayGame {
       b.map((x) => new Pak(x)),
     );
     const variables = parseVariables(resource.read(resource.find("VARIABLE.ALL")!));
-    const language = opts.language ?? (await detectLanguage(files)); // LANVER / UI from SC001 id 10
+    const language = opts.language ?? (await detectLanguage(files)); // LANVER / UI from SC001 or SC034 id 10
     applyLanver(variables, language);
     opts.save?.setSaveNames(quickSaveBase(language), autosaveBase(language));
     const playOpts = withDemoEasy(opts, opts.demo ?? (await detectDemo(files))); // demo → LIGHTVER

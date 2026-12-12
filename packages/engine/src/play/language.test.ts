@@ -5,13 +5,17 @@ import { Pak } from "../formats/pak";
 import { encrypt } from "../formats/textcrypt";
 import {
   applyLanver,
+  DEMO_GERMAN_PROBE_NEEDLE,
+  DEMO_POLISH_PROBE_NEEDLE,
   detectGermanLanguage,
   detectLanguage,
   detectPolishLanguage,
   GERMAN_PROBE_NEEDLE,
   isGermanDcn,
   isPolishDcn,
+  LANGUAGE_PROBE_DEMO_SCENE,
   LANGUAGE_PROBE_LINE_ID,
+  LANGUAGE_PROBE_SCENE,
   POLISH_PROBE_NEEDLE,
 } from "./language";
 import type { GameFiles } from "./types";
@@ -67,6 +71,25 @@ function filesOf(bytes: Uint8Array): GameFiles {
       return bytes;
     },
   };
+}
+
+/** Map `Action/SCxxx.phk` → pak bytes; `exists` matches the keys. */
+function sceneFiles(map: Record<string, Uint8Array>): GameFiles {
+  const lower = new Map(Object.entries(map).map(([k, v]) => [k.toLowerCase(), v]));
+  return {
+    async read(rel) {
+      const b = lower.get(rel.toLowerCase());
+      if (!b) throw new Error(`missing ${rel}`);
+      return b;
+    },
+    async exists(rel) {
+      return lower.has(rel.toLowerCase());
+    },
+  };
+}
+
+function scenePak(scene: string, needle: string): Uint8Array {
+  return pakBytes({ [`${scene}.DCN`]: encrypt(plainDcn(10, `Label ${needle} end`)) });
 }
 
 describe("isPolishDcn", () => {
@@ -146,6 +169,29 @@ describe("detectLanguage", () => {
     expect(await detectLanguage(filesOf(pakBytes({ "SC001.DCN": german })))).toBe("D");
     expect(await detectLanguage(filesOf(pakBytes({ "SC001.DCN": other })))).toBe("E");
   });
+
+  it("uses SC034 demo needles when SC001 is missing", async () => {
+    const polish = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, DEMO_POLISH_PROBE_NEEDLE),
+    });
+    const german = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, DEMO_GERMAN_PROBE_NEEDLE),
+    });
+    const other = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, "Short invented hotel label"),
+    });
+    expect(await detectLanguage(polish)).toBe("P");
+    expect(await detectLanguage(german)).toBe("D");
+    expect(await detectLanguage(other)).toBe("E");
+  });
+
+  it("prefers SC001 over SC034 when both exist", async () => {
+    const files = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_SCENE, POLISH_PROBE_NEEDLE),
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, DEMO_GERMAN_PROBE_NEEDLE),
+    });
+    expect(await detectLanguage(files)).toBe("P");
+  });
 });
 
 describe("detectPolishLanguage", () => {
@@ -204,6 +250,24 @@ describe("detectGermanLanguage", () => {
     };
     expect(await detectGermanLanguage(files)).toBe(true);
     expect(await detectPolishLanguage(files)).toBe(false);
+  });
+
+  it("matches the demo German probe on SC034 when SC001 is missing", async () => {
+    const files = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, DEMO_GERMAN_PROBE_NEEDLE),
+    });
+    expect(await detectGermanLanguage(files)).toBe(true);
+    expect(await detectPolishLanguage(files)).toBe(false);
+  });
+});
+
+describe("detectPolishLanguage demo fallback", () => {
+  it("matches the demo Polish probe on SC034 when SC001 is missing", async () => {
+    const files = sceneFiles({
+      [`Action/${LANGUAGE_PROBE_DEMO_SCENE}.phk`]: scenePak(LANGUAGE_PROBE_DEMO_SCENE, DEMO_POLISH_PROBE_NEEDLE),
+    });
+    expect(await detectPolishLanguage(files)).toBe(true);
+    expect(await detectGermanLanguage(files)).toBe(false);
   });
 });
 

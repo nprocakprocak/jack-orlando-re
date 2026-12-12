@@ -45,7 +45,7 @@ export interface PlayInput {
 export interface PlayOptions {
   /** first scene; absent = resolveStartScene (SC001, or SC034 in a demo without SC001) */
   start?: string;
-  /** UI / LANVER language; absent = detected from SC001 dialogue id 10 */
+  /** UI / LANVER language; absent = detected from SC001 (or SC034) dialogue id 10 */
   language?: import("./language").LanguageCode;
   /** g_lastScene variable LAST is a game variable set by the scripts; this presets it (to start in the middle) */
   vars?: Record<string, number>;
