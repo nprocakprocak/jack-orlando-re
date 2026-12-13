@@ -91,7 +91,12 @@ export class MenuWindow {
   private readonly raised: Surface16[];
   private readonly sunken: Surface16[];
 
-  constructor(readonly font: Font, background: Surface16, texts: MainMenuTexts, opts: MenuWindowOptions = {}) {
+  constructor(
+    readonly font: Font,
+    background: Surface16,
+    texts: MainMenuTexts,
+    opts: MenuWindowOptions = {},
+  ) {
     const w = WINDOW_W;
     const h = WINDOW_H;
     const { names, ys } = menuButtons(opts.introButton !== false);

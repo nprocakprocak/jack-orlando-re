@@ -175,6 +175,16 @@ export function standJack(this: ScenePlayerState): void {
   arrangeJack.call(this);
 }
 
+/**
+ * BRIGHTNESS f (case 0x36): `g_jackBrightness = g_sceneBrightness = f`. Jack_Stand keeps this
+ * factor outside a light, so a load in shadow uses it instead of the scene-start 1.
+ */
+export function setBrightness(this: ScenePlayerState, f: number): void {
+  this.brightness = f;
+  this.jackLight = f;
+  if (this.jackShown && this.jack.mode === "stand") this.standJack();
+}
+
 /** HIDE JACK: Sprite_Remove of Jack and his shadows. */
 export function hideJack(this: ScenePlayerState): void {
   cancelTurn.call(this);

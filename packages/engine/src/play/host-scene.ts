@@ -48,7 +48,7 @@ export function run(this: HostState, cmd: Command): CommandResult {
       sc.bgWide = a[0] !== 0;
       return "done";
     case 0x36: // BRIGHTNESS
-      sc.brightness = cmd.f ?? 1;
+      sc.setBrightness(cmd.f ?? 1);
       return "done";
     // -- scene
     case 0x81: // REFRESHSCREEN

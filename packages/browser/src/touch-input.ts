@@ -41,20 +41,19 @@ export function touchTapCombinesInventory(
 
 /** Occupied inventory slot under screen coordinates while the coat or bar is open. */
 export function inventoryOccupiedAt(
-  game: {
-    inventory: { slots: readonly (unknown | null)[] };
-    coat: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
-    bar: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
-  } | null | undefined,
+  game:
+    | {
+        inventory: { slots: readonly (unknown | null)[] };
+        coat: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
+        bar: { isOpen: boolean; slotAt(x: number, y: number): number } | null;
+      }
+    | null
+    | undefined,
   x: number,
   y: number,
 ): boolean {
   if (!game) return false;
-  const slot = game.coat?.isOpen
-    ? game.coat.slotAt(x, y)
-    : game.bar?.isOpen
-      ? game.bar.slotAt(x, y)
-      : -1;
+  const slot = game.coat?.isOpen ? game.coat.slotAt(x, y) : game.bar?.isOpen ? game.bar.slotAt(x, y) : -1;
   return slot >= 0 && slot < game.inventory.slots.length && game.inventory.slots[slot] != null;
 }
 
@@ -62,10 +61,7 @@ export function inventoryOccupiedAt(
  * Virtual drag layer is live and Ok is enabled: a tap (not drag) should fire Ok
  * at the drawn cursor. Finger taps that already reach the game are left alone.
  */
-export function touchTapConfirmsOk(
-  ui: { usable: boolean } | null | undefined,
-  dragOverlay: boolean,
-): boolean {
+export function touchTapConfirmsOk(ui: { usable: boolean } | null | undefined, dragOverlay: boolean): boolean {
   return !!(dragOverlay && ui?.usable);
 }
 

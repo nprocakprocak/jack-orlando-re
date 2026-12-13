@@ -7,11 +7,7 @@ import type { GameState } from "./game-state";
 import type { PlayInput } from "./types";
 
 /** Touchscreen pointer: keep the exit arrow after an exit-area macro; clear it on cancel. */
-export function touchExitLatch(
-  this: GameState,
-  outcome: ClickOutcome,
-  click: { x: number; y: number },
-): void {
+export function touchExitLatch(this: GameState, outcome: ClickOutcome, click: { x: number; y: number }): void {
   if (!this.opts.touchscreen) return;
   if (this.verbMode !== 0) {
     this.touchExitMode = 0;

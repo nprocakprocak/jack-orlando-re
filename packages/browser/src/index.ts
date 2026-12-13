@@ -789,9 +789,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
       });
     }
     const binding = bindPause(window, document, loop, {
-      pauseOnBlur: options.touchscreen
-        ? true
-        : (options.pauseOnBlur ?? readPauseOnBlur("", browserStorage())),
+      pauseOnBlur: options.touchscreen ? true : (options.pauseOnBlur ?? readPauseOnBlur("", browserStorage())),
       onChange: (paused) => {
         game?.audio.mixer.setPaused(paused);
         menuMixer?.setPaused(paused);
@@ -1149,10 +1147,7 @@ export function mountPlayer(options: MountOptions): PlayerHandle {
     const modes = startStore.loadModes();
     if (demo) modes.easy = true;
     const texts = startTexts(lang);
-    const hidden = [
-      ...(demo ? (["easy"] as const) : []),
-      ...(options.touchscreen ? (["pauseOnBlur"] as const) : []),
-    ];
+    const hidden = [...(demo ? (["easy"] as const) : []), ...(options.touchscreen ? (["pauseOnBlur"] as const) : [])];
     startScreen = new StartScreen({
       assets: startAssets.menu,
       texts: guiTexts(lang),

@@ -110,12 +110,7 @@ export function afterRead(this: GameState, r: ReadResult | null): boolean {
  * the cursor is mode 0, the effects pause. False = no storage.
  * `fromLauncher`: "Load a game" of the main menu (`openLoadWindow`); a cancel returns to that menu.
  */
-export function fileWindow(
-  this: GameState,
-  kind: "save" | "load",
-  fromMenu: boolean,
-  fromLauncher = false,
-): boolean {
+export function fileWindow(this: GameState, kind: "save" | "load", fromMenu: boolean, fromLauncher = false): boolean {
   const save = this.opts.save;
   if (!save || !this.scene || this.phase !== "playing") return false;
   this.cursor.mode = 0;

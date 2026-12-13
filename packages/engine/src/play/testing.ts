@@ -161,6 +161,10 @@ function fakeScene() {
     hasWalkArea: true,
     scrollDir: 0,
     brightness: 1,
+    setBrightness(f: number) {
+      this.brightness = f;
+      calls.push(`bright ${f}`);
+    },
     marginL: 120,
     marginR: 120,
     bgWide: true,

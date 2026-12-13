@@ -13,21 +13,10 @@ import {
   QUICK_NAME_PL,
 } from "../save/quick";
 import { SLOT_TEXTS_DE, SLOT_TEXTS_EN, SLOT_TEXTS_PL, type SlotTexts } from "../save/slots";
-import {
-  START_TEXTS_DE,
-  START_TEXTS_EN,
-  START_TEXTS_PL,
-  type StartDetection,
-  type StartTexts,
-} from "../start/screen";
+import { START_TEXTS_DE, START_TEXTS_EN, START_TEXTS_PL, type StartDetection, type StartTexts } from "../start/screen";
 import type { GameEdition } from "./demo";
 import type { LanguageCode } from "./language";
-import {
-  JACK_REFUSALS_DE,
-  JACK_REFUSALS_EN,
-  JACK_REFUSALS_PL,
-  type BundledRefusal,
-} from "./refusals";
+import { JACK_REFUSALS_DE, JACK_REFUSALS_EN, JACK_REFUSALS_PL, type BundledRefusal } from "./refusals";
 
 export function guiTexts(language: LanguageCode): GuiTexts {
   if (language === "P") return TEXTS_PL;

@@ -2,15 +2,7 @@
 
 import { debugVerbAllowed } from "../bulletmenu";
 import { DIK_COAT } from "../inventory";
-import {
-  backspaceTarget,
-  DIK,
-  keyActions,
-  mapAvailableIn,
-  sceneChapter,
-  sceneNumber,
-  type KeyContext,
-} from "../keys";
+import { backspaceTarget, DIK, keyActions, mapAvailableIn, sceneChapter, sceneNumber, type KeyContext } from "../keys";
 import { DIK_MAP, loadMiniMapAssets } from "../minimap";
 import { isNoControlScene } from "../map";
 import type { GameState } from "./game-state";
@@ -211,11 +203,7 @@ export function openMiniMap(this: GameState): boolean {
   const n = sceneNumber(this.sceneName);
   // Same gate as the M key: chapters 2–3 and the listed night scenes only.
   if (!mapAvailableIn(sceneChapter(n), n)) return false;
-  mm.open(
-    loadMiniMapAssets(this.global, sceneChapter(n)),
-    snapshot.call(this),
-    this.mKeyHeld,
-  );
+  mm.open(loadMiniMapAssets(this.global, sceneChapter(n)), snapshot.call(this), this.mKeyHeld);
   this.bullet.close();
   this.audio.pauseEffects(true); // Snd_TogglePauseFx
   return true;

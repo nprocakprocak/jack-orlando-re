@@ -177,13 +177,7 @@ export function view(this: GameState): PlayView | null {
   const locked = (!!this.interpreter?.playerLocked() && !this.dialog?.menu) || deathSequence.call(this);
   const hidden = !this.interpreter || locked || this.phase !== "playing";
   if (!hidden) draw = this.cursor.present(this.lastInput.x + sc.scrollX, this.lastInput.y);
-  draw = touchscreenCursor(
-    !!this.opts.touchscreen,
-    this.cursor.mode,
-    draw,
-    this.verbMode,
-    this.touchExitMode,
-  );
+  draw = touchscreenCursor(!!this.opts.touchscreen, this.cursor.mode, draw, this.verbMode, this.touchExitMode);
   return {
     surface: sc.renderer.framebuffer,
     scrollX: sc.scrollX,

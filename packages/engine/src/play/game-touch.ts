@@ -93,12 +93,7 @@ export function touchCursorHidden(this: GameState): boolean {
   if (deathSequence.call(this)) return true;
   // Script lock hides the cursor; the answer menu needs finger taps on the rows.
   if (this.interpreter.playerLocked() || this.dialog?.menu) return true;
-  return !touchscreenCursorVisible(
-    !!this.opts.touchscreen,
-    this.cursor.mode,
-    this.verbMode,
-    this.touchExitMode,
-  );
+  return !touchscreenCursorVisible(!!this.opts.touchscreen, this.cursor.mode, this.verbMode, this.touchExitMode);
 }
 
 /** Snapshot for the touch Ok button and the coat tool state. */

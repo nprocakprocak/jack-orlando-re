@@ -5,13 +5,7 @@ export * from "./overlay";
 export { exitHighlightAreas } from "../areas/exit-highlight";
 export type { ExitHighlightArea } from "../areas/exit-highlight";
 export type { LanguageCode } from "./language";
-export {
-  detectGermanLanguage,
-  detectLanguage,
-  detectPolishLanguage,
-  isGermanDcn,
-  isPolishDcn,
-} from "./language";
+export { detectGermanLanguage, detectLanguage, detectPolishLanguage, isGermanDcn, isPolishDcn } from "./language";
 export type { GameEdition } from "./demo";
 export {
   applyDemoEntryLast,

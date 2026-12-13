@@ -12,8 +12,7 @@ function captureBackdrop(bg: Image16, x: number, y: number, w: number, h: number
   for (let r = 0; r < h; r++) {
     const sy = y + r;
     if (sy < 0 || sy >= bg.height) continue;
-    for (let c = Math.max(0, -x); c < w && x + c < bg.width; c++)
-      out[r * w + c] = bg.pixels[sy * bg.width + x + c];
+    for (let c = Math.max(0, -x); c < w && x + c < bg.width; c++) out[r * w + c] = bg.pixels[sy * bg.width + x + c];
   }
   return out;
 }

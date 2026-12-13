@@ -1,6 +1,6 @@
 // A ScenePlayer built from invented archive bytes: the constructor, one walk, one object, HIDE JACK.
 import { describe, expect, it } from "vitest";
-import { WALK_FRAMES, WALK_SERIES, standFrameFile, walkFrameFile, type JackDir } from "../anim/jack";
+import { scaleColor, WALK_FRAMES, WALK_SERIES, standFrameFile, walkFrameFile, type JackDir } from "../anim";
 import { Pak } from "../formats/pak";
 import { encrypt } from "../formats/textcrypt";
 import { Z_JACK, ScenePlayer } from "./player";
@@ -39,11 +39,13 @@ function bm1(): Uint8Array {
 }
 
 /** 1×1 .PBM: header, 256-byte palette, one even pixel byte. */
-function pbm1(): Uint8Array {
+function pbm1(color = 0): Uint8Array {
   const data = new Uint8Array(4 + 256 + 1);
   const v = new DataView(data.buffer);
   v.setUint16(0, 1, true);
   v.setUint16(2, 1, true);
+  v.setUint16(6, color, true);
+  data[4 + 256] = 2;
   return data;
 }
 
@@ -57,7 +59,7 @@ function resource(): Pak {
   for (let d = 0; d < WALK_SERIES.length; d++) {
     const dir = d as JackDir;
     files[`${WALK_SERIES[dir]}.SFB`] = sfb12();
-    files[standFrameFile(dir)] = pbm1();
+    files[standFrameFile(dir)] = pbm1(0xffff);
     for (let f = 0; f < WALK_FRAMES; f++) files[walkFrameFile(dir, f)] = pbm1();
   }
   return pakOf(files);
@@ -80,8 +82,13 @@ function scene(walk: boolean): Pak {
   });
 }
 
-function player(walk = true): ScenePlayer {
-  return new ScenePlayer({ name: "SC001", resource: resource(), phk: scene(walk) }, { shadows: false });
+function player(walk = true, scripted = false): ScenePlayer {
+  return new ScenePlayer({ name: "SC001", resource: resource(), phk: scene(walk) }, { shadows: false, scripted });
+}
+
+function jackPixel(p: ScenePlayer): number {
+  const s = p.renderer.sprites.items.find((sp) => sp.z === Z_JACK);
+  return s?.image?.pixels[0] ?? -1;
 }
 
 describe("ScenePlayer on a synthetic archive", () => {
@@ -109,5 +116,20 @@ describe("ScenePlayer on a synthetic archive", () => {
     expect(p.jackHidden).toBe(true);
     const jack = p.renderer.sprites.items.find((s) => s.z === Z_JACK);
     expect(jack?.visible).toBe(false);
+  });
+
+  it("BRIGHTNESS before Jack_Stand darkens him outside the scene lights (a loaded pose)", () => {
+    const p = player(true, true);
+    p.setBrightness(0.5);
+    p.setJackPosition(200, 500);
+    p.standJack();
+    expect(jackPixel(p)).toBe(scaleColor(0xffff, 0.5));
+  });
+
+  it("BRIGHTNESS after Jack_Stand redraws him darkened when he is standing in shadow", () => {
+    const p = player();
+    expect(jackPixel(p)).toBe(0xffff);
+    p.setBrightness(0.5);
+    expect(jackPixel(p)).toBe(scaleColor(0xffff, 0.5));
   });
 });

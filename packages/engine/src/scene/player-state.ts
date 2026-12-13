@@ -190,6 +190,7 @@ export interface ScenePlayerState {
   pose(): JackPose;
   walkPlan(plan: WalkPlan, forced?: number | null): boolean;
   standJack(): void;
+  setBrightness(f: number): void;
   refreshBackground(): void;
   stayJack(name: string, macro?: boolean): boolean;
   startGlobalInsertion(name: string, facing: 1 | -1, scaleMul?: number): boolean;

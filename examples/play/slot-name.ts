@@ -180,13 +180,7 @@ export function bindSlotNameInput(player: PlayerHandle): void {
     },
     onViewport() {
       const open = keyboardOpen();
-      if (
-        editing &&
-        wasKeyboardOpen &&
-        !open &&
-        !confirmed &&
-        document.activeElement === input
-      ) {
+      if (editing && wasKeyboardOpen && !open && !confirmed && document.activeElement === input) {
         // Soft keyboard closed with the field still focused (typical Android Back).
         cancelEdit();
       }

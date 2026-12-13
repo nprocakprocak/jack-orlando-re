@@ -287,6 +287,7 @@ export class ScenePlayer {
   setJackTempoFixed(fixed: boolean): void { return jackBody.setJackTempoFixed.call(this as unknown as ScenePlayerState, fixed); }
   inheritFacing(from: { dir: number; mirror: 1 | -1 }): void { return jackBody.inheritFacing.call(this as unknown as ScenePlayerState, from); }
   standJack(): void { return jackBody.standJack.call(this as unknown as ScenePlayerState); }
+  setBrightness(f: number): void { return jackBody.setBrightness.call(this as unknown as ScenePlayerState, f); }
   hideJack(): void { return jackBody.hideJack.call(this as unknown as ScenePlayerState); }
   placeAgainstObject(person: number | null, object: string, over: boolean): void { return personBody.placeAgainstObject.call(this as unknown as ScenePlayerState, person, object, over); }
   placeUnderPerson(person: number | null, other: number | null): void { return personBody.placeUnderPerson.call(this as unknown as ScenePlayerState, person, other); }

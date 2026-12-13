@@ -150,8 +150,11 @@ describe("play: touch inventory helpers", () => {
     expect(g.touchUi().cursorHidden).toBe(true);
     (g as unknown as { dialog: { menu: unknown } | null }).dialog = null;
     expect(g.touchUi().cursorHidden).toBe(true);
-    (g as unknown as { interpreter: { playerLocked: () => boolean; macros: unknown[]; program: { commands: unknown[] } } }).interpreter =
-      { playerLocked: () => false, macros: [], program: { commands: [] } };
+    (
+      g as unknown as {
+        interpreter: { playerLocked: () => boolean; macros: unknown[]; program: { commands: unknown[] } };
+      }
+    ).interpreter = { playerLocked: () => false, macros: [], program: { commands: [] } };
     (g as unknown as { cursor: { mode: number; idle: boolean } }).cursor = { mode: 1, idle: false };
     expect(g.touchUi().cursorHidden).toBe(false);
   });
